@@ -3,6 +3,7 @@ using DonationHub.API.Extensions;
 using DonationHub.API.Factories;
 using DonationHub.API.Middleware;
 using DonationHub.Application;
+using DonationHub.Shared.Options;
 using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
 
@@ -30,17 +31,19 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 
 
+var corsSettings = builder.Configuration
+    .GetSection(CorsOptions.SectionName)
+    .Get<CorsOptions>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontendApp", policy =>
     {
-        policy.WithOrigins("https://localhost:3000") 
+        policy.WithOrigins(corsSettings.AllowedOrigins)
               .AllowAnyMethod()
               .AllowAnyHeader();
-              
     });
 });
-
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);

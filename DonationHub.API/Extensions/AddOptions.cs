@@ -22,6 +22,11 @@ namespace DonationHub.API.Extensions
                 .BindConfiguration("AdminSeedOptions")
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
+
+            services.AddOptions<CorsOptions>()
+              .BindConfiguration("CorsOptions")
+              .ValidateDataAnnotations()
+              .ValidateOnStart();
             return services;
         }
     }
