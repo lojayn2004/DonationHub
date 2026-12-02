@@ -1,10 +1,14 @@
 using DonationHub.API;
+using DonationHub.API.Authorization;
 using DonationHub.API.Extensions;
 using DonationHub.API.Factories;
 using DonationHub.API.Middleware;
 using DonationHub.Application;
+using DonationHub.Application.Common.Contracts;
 using DonationHub.Shared.Options;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
 using Scalar.AspNetCore;
 
 
@@ -47,6 +51,22 @@ builder.Services.AddCors(options =>
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+
+// ==================================================== AUTHORIZATION ====================================================
+
+builder.Services.AddAuthorization(options =>
+{
+    // for creating campaigns, only the role is checked, not the ownership
+    options.AddPolicy(Policies.CanManageCampaigns,
+          p => p.RequireRole(Roles.CampaignManager, Roles.Admin));
+
+    // for updating/deleting campaigns, both the role and the ownership are checked
+    options.AddPolicy(Policies.CampaignOwner,
+       p => p.AddRequirements(new CampaignOwnershipRequirement()));
+});
+
+builder.Services.AddScoped<IAuthorizationHandler, CampaignOwnershipHandler>();
 
 var app = builder.Build();
 

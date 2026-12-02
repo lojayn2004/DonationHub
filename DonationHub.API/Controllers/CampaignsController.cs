@@ -1,15 +1,16 @@
-﻿using DonationHub.Application.Features.Campaigns.Commands.CreateCampaign;
+﻿using DonationHub.API.Authorization;
+using DonationHub.API.Dtos.Campaigns;
+using DonationHub.Application.Features.Campaigns.Commands.CreateCampaign;
 using DonationHub.Application.Features.Campaigns.Commands.DeleteCampaign;
 using DonationHub.Application.Features.Campaigns.Commands.UpdateCampaign;
 using DonationHub.Application.Features.Campaigns.Commands.UpdateCampaignStatus;
 using DonationHub.Application.Features.Campaigns.Queries.GetActiveCampaigns;
 using DonationHub.Application.Features.Campaigns.Queries.GetCampaignById;
 using DonationHub.Application.Features.Campaigns.Queries.GetSuccessStories;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using DonationHub.API.Dtos.Campaigns;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using MediatR;
 
 namespace DonationHub.API.Controllers
 {
@@ -56,8 +57,8 @@ namespace DonationHub.API.Controllers
         }
 
         [HttpPut("{id:guid}")]
-        [Authorize(Roles = "Admin")]
-     
+        [Authorize(Policy = Policies.CanManageCampaigns)]
+
         public async Task<IActionResult> Update(UpdateCampaignCommand request, Guid id, CancellationToken ct)
         {
             var command = new UpdateCampaignCommand(id, request.titleAr,
@@ -76,7 +77,7 @@ namespace DonationHub.API.Controllers
         }
 
         [HttpDelete("{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = Policies.CanManageCampaigns)]
         public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
         {
             var command = new DeleteCampaignCommand(id);
@@ -91,7 +92,7 @@ namespace DonationHub.API.Controllers
        
 
         [HttpPatch("{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = Policies.CanManageCampaigns)]
         public async Task<IActionResult> Update(Guid id, UpdateStatusDto updateStatusDto, CancellationToken ct)
         {
 
@@ -104,7 +105,7 @@ namespace DonationHub.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = Policies.CanManageCampaigns)]
         public async Task<IActionResult> Create(CreateCampaignDto request, CancellationToken ct)
         {
             var userId = new Guid(User.FindFirstValue(ClaimTypes.NameIdentifier));

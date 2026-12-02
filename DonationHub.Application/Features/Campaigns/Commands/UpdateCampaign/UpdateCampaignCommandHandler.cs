@@ -3,13 +3,16 @@ using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Results;
 using DonationHub.Domain.Results.Errors;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 
 namespace DonationHub.Application.Features.Campaigns.Commands.UpdateCampaign
 {
 
     public class UpdateCampaignHandler(IUnitOfWork _unitOfWork, 
                                       TimeProvider _timeProvider, 
-                                      IConcurrencyHandler<Campaign> _concurrencyHandler): 
+                                      IConcurrencyHandler<Campaign> _concurrencyHandler,
+                                      IAuthorizationService _authorizationService,
+                                      ICurrentUser _currentUser) : 
         IRequestHandler<UpdateCampaignCommand, Result>
     {
         public async Task<Result> Handle(UpdateCampaignCommand request, 
@@ -20,6 +23,12 @@ namespace DonationHub.Application.Features.Campaigns.Commands.UpdateCampaign
             var campaign = await campaignRepo.GetByIdAsync(request.campaignId, cancellationToken);
 
             if (campaign == null)
+                return Result.Failure(CampaignErrors.NotFound);
+
+            var authorizationResult = await _authorizationService.AuthorizeAsync(
+              _currentUser.Principal, campaign, new CampaignOwnershipRequirement());
+
+            if (!authorizationResult.Succeeded)
                 return Result.Failure(CampaignErrors.NotFound);
 
             Result updateResult = campaign.Update(request.titleAr, request.titleEn, request.descAr, request.descEn,

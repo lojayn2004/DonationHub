@@ -50,8 +50,7 @@ namespace DonationHub.Infrastructure
                .AddRoles<IdentityRole<Guid>>()
         
                .AddEntityFrameworkStores<ApplicationDbContext>();
-
-
+           
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
@@ -115,7 +114,7 @@ namespace DonationHub.Infrastructure
                 });
 
 
-            services.AddAuthorization();
+  
             services.AddScoped<IDataSeeder, CategoriesSeeder>();
             services.AddScoped<IDataSeeder, RolesSeeder>();
             services.AddScoped<IDataSeeder, UsersSeeder>();

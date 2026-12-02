@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DonationHub.Domain\DonationHub.Domain.csproj" />
+    <ProjectReference Include="..\DonationHub.Shared\DonationHub.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -15,6 +16,7 @@
     <PackageReference Include="FluentValidation" Version="12.2.0" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageReference Include="MediatR" Version="12.5.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authorization" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,8 @@
 ﻿using DonationHub.Domain.Exceptions;
 using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Models.Shared;
+using DonationHub.Domain.Results;
+using DonationHub.Domain.Results.Errors;
 
 namespace DonationHub.Domain.Models.Donations
 {
@@ -24,7 +26,7 @@ namespace DonationHub.Domain.Models.Donations
 
         public Guid DonorUserId { get; private set; }
 
-        public static Donation Create(Guid campaignId,
+        public static Result<Donation> Create(Guid campaignId,
                                      Guid donorUserId,
                                      Money donationAmount,
                                      int minAmount,
@@ -33,11 +35,13 @@ namespace DonationHub.Domain.Models.Donations
         {
            
             if (donationAmount.Amount < 0)
-                throw new AmountNotValidException("Donation Amount Must Be Positive");
+                return Result<Donation>.Failure(DonationErrors.AmountOutOfRange);
             if(donationAmount.Amount < minAmount || donationAmount.Amount > maxAmount)
-                throw new AmountNotValidException($"Donation Amount Must Be Between {minAmount} and {maxAmount}");
+                return Result<Donation>.Failure(DonationErrors.AmountOutOfRange);
 
-            return new Donation
+
+
+            return Result<Donation>.Success(new Donation
             {
                 Id = Guid.NewGuid(),
                 CampaignId = campaignId,
@@ -45,14 +49,16 @@ namespace DonationHub.Domain.Models.Donations
                 Amount = donationAmount,
                 DonationStatus = DonationStatus.PENDING,
                 CreatedAt = utcNow
-            };
+            });
         }
 
-        public void UpdateStatus(DonationStatus status)
+        public Result UpdateStatus(DonationStatus status, DateTimeOffset? completedAt = null)
         {
             if (DonationStatus != DonationStatus.PENDING)
-                throw new Exception("Final State Cannot Change");
+                return Result.Failure(DonationErrors.InValidState);
             DonationStatus = status;
+            CompletedAt = completedAt;
+            return Result.Success();
         }
 
 
