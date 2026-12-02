@@ -10,14 +10,19 @@ using System.Security.Claims;
 using DonationHub.Application.Features.Auth.Commands.Register;
 using DonationHub.Application.Common.Dtos;
 using DonationHub.Domain.Results.Errors;
+using Asp.Versioning;
+using DonationHub.API.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DonationHub.API.Controllers
 {
     [ApiController]
-    [Route("api/v1/auth")]
+    [ApiVersion(1.0)]
+    [Route("api/v{version:apiVersion}/auth")]
     public class AuthController(ISender _mediator) : APIBaseController
     {
         [HttpPost("register")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Register(RegisterDto dto, CancellationToken ct)
         {
             var command = new RegisterDonerCommand(dto.Email, dto.Password, dto.FullName, dto.UserName, dto.PreferredLanguage);
@@ -33,6 +38,7 @@ namespace DonationHub.API.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Login(LoginDto dto, CancellationToken ct)
         {
             var command = new LoginCommand(dto.Email, dto.Password);
@@ -48,6 +54,7 @@ namespace DonationHub.API.Controllers
         }
 
         [HttpPost("refresh")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> RefreshToken(CancellationToken ct)
         {
             if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken))

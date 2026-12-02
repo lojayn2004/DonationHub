@@ -27,6 +27,11 @@ namespace DonationHub.API.Extensions
               .BindConfiguration("CorsOptions")
               .ValidateDataAnnotations()
               .ValidateOnStart();
+
+            services.AddOptions<RateLimitOptions>()
+                .BindConfiguration(RateLimitOptions.SectionName)
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
             return services;
         }
     }

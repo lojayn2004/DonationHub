@@ -11,11 +11,13 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Asp.Versioning;
 
 namespace DonationHub.API.Controllers
 {
     [ApiController]
-    [Route("api/v1/campaign")]
+    [ApiVersion(1.0)]
+    [Route("api/v{version:apiVersion}/campaign")]
     public class CampaignsController(ISender _mediator): APIBaseController
     {
         [HttpGet("{id:guid}")]

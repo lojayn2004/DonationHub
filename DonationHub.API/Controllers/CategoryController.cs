@@ -7,11 +7,13 @@ using DonationHub.Application.Features.Categories.Commands.UpdateCategory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MediatR;
+using Asp.Versioning;
 
 namespace DonationHub.API.Controllers
 {
     [ApiController]
-    [Route("api/v1/categories")]
+    [ApiVersion(1.0)]
+    [Route("api/v{version:apiVersion}/categories")]
     public class CategoryController(ISender _mediator) : APIBaseController
     {
 

@@ -3,11 +3,13 @@ using DonationHub.Application.Features.Auth.Commands.CreateStaff;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Asp.Versioning;
 
 namespace DonationHub.API.Controllers
 {
     [ApiController]
-    [Route("api/admin")]
+    [ApiVersion(1.0)]
+    [Route("api/v{version:apiVersion}/admin")]
     [Authorize(Roles = "Admin")]
     public class AdminController(ISender _mediator): APIBaseController
     {

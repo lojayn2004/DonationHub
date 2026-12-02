@@ -3,9 +3,11 @@ using DonationHub.API.Authorization;
 using DonationHub.API.Extensions;
 using DonationHub.API.Factories;
 using DonationHub.API.Middleware;
+using DonationHub.API.RateLimiting;
 using DonationHub.Application;
 using DonationHub.Application.Common.Contracts;
 using DonationHub.Shared.Options;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,13 +21,28 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 builder.Services.AddOptionsConfiguration(builder.Configuration);
+builder.Services.AddDonationHubRateLimiting(builder.Configuration);
 
 builder.Services.AddApplicationServices()
     .AddInfrastructureServices(builder.Configuration, 
     builder.Environment);
 
-builder.Services.AddOpenApi(options =>
+builder.Services.AddApiVersioning(options =>
+    {
+        options.DefaultApiVersion = new ApiVersion(1, 0);
+        options.ReportApiVersions = true;
+        options.ApiVersionReader = new UrlSegmentApiVersionReader();
+    })
+    .AddMvc()
+    .AddApiExplorer(options =>
+    {
+        options.GroupNameFormat = "'v'VVV";
+        options.SubstituteApiVersionInUrl = true;
+    });
+
+builder.Services.AddOpenApi("v1", options =>
 {
+    options.ShouldInclude = description => description.GroupName == "v1";
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
 });
 
@@ -73,8 +90,9 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi("/openapi/{documentName}.json");
+    app.MapScalarApiReference(options =>
+        options.AddDocument("v1", "DonationHub API v1"));
    
     var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
     await app.Services.SeedDatabaseAsync(lifetime.ApplicationStopping);
@@ -90,10 +108,13 @@ app.UseRequestLocalization(options =>
 
 app.UseExceptionHandler();
 
+app.UseRouting();
 app.UseCors("AllowFrontendApp");
 
 //app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
