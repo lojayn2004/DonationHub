@@ -3,8 +3,10 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using DonationHub.Application.Common.Dtos;
+using DonationHub.Shared.Localization;
 using DonationHub.Shared.Options;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.RateLimiting;
 
@@ -40,6 +42,8 @@ public static class RateLimitingExtensions
             options.OnRejected = async (rejection, cancellationToken) =>
             {
                 var context = rejection.HttpContext;
+                var localizer = context.RequestServices
+                    .GetRequiredService<IStringLocalizer<SharedResources>>();
                 var retryAfter = rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfterValue)
                     ? retryAfterValue
                     : Window;
@@ -50,7 +54,7 @@ public static class RateLimitingExtensions
 
                 var problemDetails = new ProblemDetailsDto
                 {
-                    Title = "Too many requests",
+                    Title = localizer["Common.RateLimited"],
                     Code = "Common.RateLimited",
                     Status = StatusCodes.Status429TooManyRequests,
                     TraceId = context.TraceIdentifier,

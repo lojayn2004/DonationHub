@@ -1,6 +1,8 @@
 ﻿using DonationHub.Application.Common.Dtos;
+using DonationHub.Shared.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.Factories
 {
@@ -9,7 +11,10 @@ namespace DonationHub.API.Factories
 
         public static IActionResult Create(ActionContext context)
         {
-            NormalizeJsonErrors(context.ModelState);
+            var localizer = context.HttpContext.RequestServices
+                .GetRequiredService<IStringLocalizer<SharedResources>>();
+
+            NormalizeJsonErrors(context.ModelState, localizer);
 
             var details = context.ModelState
                 .Where(kv => kv.Value?.Errors.Count > 0)
@@ -19,7 +24,7 @@ namespace DonationHub.API.Factories
 
             var problemDetails = new ProblemDetailsDto
             {
-                Title = "One or more validation errors occurred.",
+                Title = localizer["Validation.Title"].Value,
                 Code = "ValidationFailed",
                 TraceId = context.HttpContext.TraceIdentifier,
                 Status = StatusCodes.Status400BadRequest,
@@ -38,7 +43,9 @@ namespace DonationHub.API.Factories
 
 
 
-        private static void NormalizeJsonErrors(ModelStateDictionary modelState)
+        private static void NormalizeJsonErrors(
+            ModelStateDictionary modelState,
+            IStringLocalizer<SharedResources> localizer)
         {
             var jsonKeys = modelState.Keys
                 .Where(k => k.StartsWith("$."))
@@ -48,7 +55,7 @@ namespace DonationHub.API.Factories
             {
                 var fieldName = key.Substring(2);
                 modelState.Remove(key);
-                modelState.AddModelError(fieldName, "The provided value is not valid.");
+                modelState.AddModelError(fieldName, localizer["Validation.Invalid"].Value);
             }
         }
     }

@@ -1,12 +1,22 @@
 ﻿using DonationHub.Domain.Results;
 using Microsoft.AspNetCore.Mvc;
 using DonationHub.Application.Common.Dtos;
+using DonationHub.Shared.Localization;
+using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.Controllers
 {
-    public class APIBaseController: ControllerBase
+    public class APIBaseController(IStringLocalizer<SharedResources> localizer): ControllerBase
     {
-        protected bool IsAdmin => HttpContext?.User.IsInRole("Admin") ?? false;
+        protected bool IsAdminOrCampaignManager =>
+            HttpContext?.User.IsInRole("Admin") == true ||
+            HttpContext?.User.IsInRole("CampaignManager") == true;
+
+        protected string Localize(string key, string? fallback = null)
+        {
+            var value = localizer[key];
+            return value.ResourceNotFound ? fallback ?? key : value.Value;
+        }
 
         protected IActionResult GetProblemResult(Error error)
         {
@@ -16,7 +26,7 @@ namespace DonationHub.API.Controllers
 
             var problemDetails = new ProblemDetailsDto()
             {
-                Title  = error.Message,
+                Title = Localize(error.Code, error.Message),
                 Code = error.Code,
                 TraceId = HttpContext.TraceIdentifier,
                 Status = (int) error.Type,

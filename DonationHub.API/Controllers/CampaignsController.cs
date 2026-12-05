@@ -12,18 +12,22 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using Asp.Versioning;
+using DonationHub.Shared.Localization;
+using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.Controllers
 {
     [ApiController]
     [ApiVersion(1.0)]
     [Route("api/v{version:apiVersion}/campaign")]
-    public class CampaignsController(ISender _mediator): APIBaseController
+    public class CampaignsController(
+        ISender _mediator,
+        IStringLocalizer<SharedResources> localizer) : APIBaseController(localizer)
     {
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> Get(Guid id, CancellationToken ct)
         {
-            var query = new GetCampaignById(id, base.IsAdmin);
+            var query = new GetCampaignById(id, base.IsAdminOrCampaignManager);
 
             var result = await _mediator.Send(query, ct);
 
@@ -37,7 +41,7 @@ namespace DonationHub.API.Controllers
         [HttpGet]
         public async Task<IActionResult> Get(CancellationToken ct)
         {
-            var query = new GetActiveCampaignsQuery(base.IsAdmin);
+            var query = new GetActiveCampaignsQuery(base.IsAdminOrCampaignManager);
 
             var result = await _mediator.Send(query, ct);
             if (!result.IsSuccess)
@@ -49,7 +53,7 @@ namespace DonationHub.API.Controllers
         [HttpGet("success-stories")]
         public async Task<IActionResult> GetSuccessStories(CancellationToken ct)
         {
-            var query = new GetSuccessStoriesQuery(base.IsAdmin);
+            var query = new GetSuccessStoriesQuery(base.IsAdminOrCampaignManager);
 
             var result = await _mediator.Send(query, ct);
             if (!result.IsSuccess)

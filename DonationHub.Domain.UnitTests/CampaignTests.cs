@@ -164,10 +164,12 @@ namespace DonationHub.Domain.UnitTests
 
             // Add Big Donation
             // So Here Status will be completed because we finished the goal
-            var donation = Donation.Create(campaign.Id, campaign.CategoryId, new Money(50000, "USD"),
+            var donationResult = Donation.Create(campaign.Id, campaign.CategoryId, new Money(50000, "USD"),
                int.MinValue, int.MaxValue, TimeProvider.GetUtcNow());
-           
-            donation.UpdateStatus(DonationStatus.SUCCEEDED);
+
+            var donation = donationResult.Value;
+
+            var updatedDonation = donation.UpdateStatus(DonationStatus.SUCCEEDED);
             campaign.AddDonation(donation, TimeProvider.GetUtcNow());
             // Act
             var result = campaign.Update(
@@ -198,9 +200,10 @@ namespace DonationHub.Domain.UnitTests
 
 
             // add big donation
-            var donation = Donation.Create(campaign.Id, campaign.CategoryId, new Money(5000, "USD"),
+            var donationResult = Donation.Create(campaign.Id, campaign.CategoryId, new Money(5000, "USD"),
                int.MinValue, int.MaxValue, TimeProvider.GetUtcNow());
 
+            var donation = donationResult.Value;
             donation.UpdateStatus(DonationStatus.SUCCEEDED);
             campaign.AddDonation(donation, TimeProvider.GetUtcNow());
             // Act
@@ -231,10 +234,11 @@ namespace DonationHub.Domain.UnitTests
             // Arrange
             var campaign = CreateValidCampaign();
 
-           
-            var donation = Donation.Create(campaign.Id, campaign.CategoryId, new Money(10000, "USD"),
+
+            var donationResult = Donation.Create(campaign.Id, campaign.CategoryId, new Money(10000, "USD"),
                 int.MinValue, int.MaxValue, TimeProvider.GetUtcNow());
 
+            var donation = donationResult.Value;
             donation.UpdateStatus(DonationStatus.SUCCEEDED);
 
             // Act
@@ -253,13 +257,15 @@ namespace DonationHub.Domain.UnitTests
         {
             // Arrange
             var campaign = CreateValidCampaign();
-            var donation = Donation.Create(
+            var donationResult = Donation.Create(
                 campaign.Id,
                 campaign.CategoryId,
                 new Money(15_000, "USD"),
                 int.MinValue,
                 int.MaxValue,
                 TimeProvider.GetUtcNow());
+
+            var donation = donationResult.Value;
             donation.UpdateStatus(DonationStatus.SUCCEEDED);
             campaign.AddDonation(donation, TimeProvider.GetUtcNow());
 

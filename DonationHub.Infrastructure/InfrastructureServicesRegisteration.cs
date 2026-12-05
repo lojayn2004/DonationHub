@@ -8,6 +8,7 @@ using DonationHub.Infrastructure.Data.Seeding.Roles;
 using DonationHub.Infrastructure.Data.Seeding.Users;
 using DonationHub.Infrastructure.Implementations;
 using DonationHub.Shared.Options;
+using DonationHub.Shared.Localization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -15,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -83,9 +85,11 @@ namespace DonationHub.Infrastructure
                             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                             context.Response.ContentType = "application/problem+json";
 
+                            var localizer = context.HttpContext.RequestServices
+                                .GetRequiredService<IStringLocalizer<SharedResources>>();
                             var problemDetails = new
                             {
-                                Title = AuthErrors.InValidCredentials.Message,
+                                Title = localizer[AuthErrors.InValidCredentials.Code].Value,
                                 Code = AuthErrors.InValidCredentials.Code,
                                 Status = StatusCodes.Status401Unauthorized,
                                 Type = $"https://httpstatuses.io/401"
@@ -98,10 +102,12 @@ namespace DonationHub.Infrastructure
                             context.Response.StatusCode = StatusCodes.Status403Forbidden;
                             context.Response.ContentType = "application/problem+json";
 
+                            var localizer = context.HttpContext.RequestServices
+                                .GetRequiredService<IStringLocalizer<SharedResources>>();
                             var problemDetails = new 
                             {
                                 Status = StatusCodes.Status403Forbidden,
-                                Title = AuthErrors.UnAuthorized.Message,
+                                Title = localizer[AuthErrors.UnAuthorized.Code].Value,
 
                                 Code = AuthErrors.UnAuthorized.Code,
                                 Type = $"https://httpstatuses.io/403"

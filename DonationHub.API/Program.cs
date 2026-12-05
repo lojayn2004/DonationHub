@@ -6,19 +6,28 @@ using DonationHub.API.Middleware;
 using DonationHub.API.RateLimiting;
 using DonationHub.Application;
 using DonationHub.Application.Common.Contracts;
+using DonationHub.Shared.Localization;
 using DonationHub.Shared.Options;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 
 using Scalar.AspNetCore;
+using DonationHub.Application.Features.Campaigns;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
 
 
-builder.Services.AddControllers();
+builder.Services.AddLocalization();
+builder.Services.AddControllers()
+    .AddDataAnnotationsLocalization(options =>
+    {
+        options.DataAnnotationLocalizerProvider = 
+        (_, factory) => factory.Create(typeof(SharedResources));
+    });
 
 builder.Services.AddOptionsConfiguration(builder.Configuration);
 builder.Services.AddDonationHubRateLimiting(builder.Configuration);
@@ -97,14 +106,39 @@ if (app.Environment.IsDevelopment())
     var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
     await app.Services.SeedDatabaseAsync(lifetime.ApplicationStopping);
 }
+
+
+//    "en" = English, "ar" = Arabic.
 var supportedCultures = new[] { "en", "ar" };
+
+// middleware runs on every request and decides which language the user wants
 app.UseRequestLocalization(options =>
 {
+    
+    //    If the middleware can't detect a language from the request,
+    //    it falls back to this one ("en").
     options.SetDefaultCulture("en")
            .AddSupportedCultures(supportedCultures)
            .AddSupportedUICultures(supportedCultures);
+
+    // Define HOW the middleware detects the user's language.
+    //    By default, ASP.NET checks 3 places in this order:
+    //      1. Query string  (?culture=ar)
+    //      2. Cookie        (.AspNetCore.Culture)
+    //      3. Accept-Language HTTP header (sent by the browser)
+    //
+    //    We REPLACE the default list with ONLY ONE provider: AcceptLanguageHeaderRequestCultureProvider
+    //    And it ignores the rest (query string, cookie) and only looks at the Accept-Language header.
+    options.RequestCultureProviders =
+    [
+        new AcceptLanguageHeaderRequestCultureProvider()
+    ];
+
+    // Write the detected culture back into the RESPONSE headers.
+    //    - SEO , Caching  , Debugging 
     options.ApplyCurrentCultureToResponseHeaders = true;
 });
+
 
 app.UseExceptionHandler();
 

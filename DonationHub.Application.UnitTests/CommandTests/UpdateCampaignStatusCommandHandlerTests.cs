@@ -5,10 +5,11 @@ using DonationHub.Domain.Models.Categories;
 using DonationHub.Domain.Models.Shared;
 using DonationHub.Domain.Results;
 using DonationHub.Domain.Results.Errors;
-using Microsoft.Extensions.Time.Testing;
 using FluentAssertions;
-using System.Text;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
+using System.Text;
 
 namespace DonationHub.Application.UnitTests.CommandTests
 {
@@ -17,6 +18,12 @@ namespace DonationHub.Application.UnitTests.CommandTests
         private readonly Mock<IUnitOfWork> _uow = new();
         private readonly Mock<IGenericRepository<Category>> _categories = new();
         private readonly Mock<IGenericRepository<Campaign>> _campaigns = new();
+
+        public readonly Mock<IAuthorizationService> _authorizationService = new();
+
+
+
+        public readonly Mock<ICurrentUser> _currentUser = new();
         private readonly FakeTimeProvider _time =
             new(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero));
 
@@ -32,7 +39,11 @@ namespace DonationHub.Application.UnitTests.CommandTests
                 .ReturnsAsync(Result<int>.Success(1));
 
 
-            _handler = new UpdateCampaignStatusCommandHandler(_uow.Object, _time, _concurrencyHandler.Object);
+            _handler = new UpdateCampaignStatusCommandHandler(_uow.Object,
+                                                              _time,
+                                                              _concurrencyHandler.Object, 
+                                                              _authorizationService.Object,
+                                                              _currentUser.Object);
         }
         private UpdateCampaignStatusCommand BuildCommand(byte[] rowVersion) => new UpdateCampaignStatusCommand(Guid.NewGuid(), "EXPIRED", rowVersion);
 

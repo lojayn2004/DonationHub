@@ -8,18 +8,21 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using DonationHub.Application.Features.Auth.Commands.Register;
-using DonationHub.Application.Common.Dtos;
 using DonationHub.Domain.Results.Errors;
 using Asp.Versioning;
 using DonationHub.API.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using DonationHub.Shared.Localization;
+using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.Controllers
 {
     [ApiController]
     [ApiVersion(1.0)]
     [Route("api/v{version:apiVersion}/auth")]
-    public class AuthController(ISender _mediator) : APIBaseController
+    public class AuthController(
+        ISender _mediator,
+        IStringLocalizer<SharedResources> localizer) : APIBaseController(localizer)
     {
         [HttpPost("register")]
         [EnableRateLimiting(RateLimitPolicies.Auth)]
@@ -58,7 +61,7 @@ namespace DonationHub.API.Controllers
         public async Task<IActionResult> RefreshToken(CancellationToken ct)
         {
             if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
-                return GetUnAuthorizedResponse();
+                return GetProblemResult(AuthErrors.InValidCredentials);
             
             var command = new RefreshTokenCommand(refreshToken);
             var result = await _mediator.Send(command, ct);
@@ -74,13 +77,13 @@ namespace DonationHub.API.Controllers
         public async Task<IActionResult> Logout(CancellationToken ct)
         {
             if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
-                return GetUnAuthorizedResponse();
+                return GetProblemResult(AuthErrors.InValidCredentials);
             var command = new LogoutCommand(refreshToken);
             var result = await _mediator.Send(command, ct);
             if(!result.IsSuccess)
                 return GetProblemResult(result.Error!);
             Response.Cookies.Delete("refreshToken");
-            return Ok(new { message = "Logged out successfully." });
+            return Ok(new { message = Localize("Common.LoggedOut") });
         }
 
        
@@ -93,7 +96,7 @@ namespace DonationHub.API.Controllers
             string userEmail = User.FindFirstValue(ClaimTypes.Email);
            
             if (string.IsNullOrEmpty(userEmail))
-                return GetUnAuthorizedResponse();
+                return GetProblemResult(AuthErrors.InValidCredentials);
 
             var query = new GetProfileQuery(userEmail);
             var result = await _mediator.Send(query, ct);
@@ -116,27 +119,5 @@ namespace DonationHub.API.Controllers
             };
             Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
         }
-
-
-        private ObjectResult GetUnAuthorizedResponse()
-        {
-            var problemDetails = new ProblemDetailsDto()
-            {
-                Title = AuthErrors.InValidCredentials.Message,
-                Code = AuthErrors.InValidCredentials.Code,
-                TraceId = HttpContext.TraceIdentifier,
-                Status = 401,
-                Type = $"https://httpstatuses.io/401"
-
-            };
-            return new ObjectResult(problemDetails)
-            {
-                StatusCode = 401,
-                ContentTypes = { "application/problem+json" }
-            };
-
-        }
-
-
     }
 }

@@ -4,6 +4,8 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Asp.Versioning;
+using DonationHub.Shared.Localization;
+using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.Controllers
 {
@@ -11,7 +13,9 @@ namespace DonationHub.API.Controllers
     [ApiVersion(1.0)]
     [Route("api/v{version:apiVersion}/admin")]
     [Authorize(Roles = "Admin")]
-    public class AdminController(ISender _mediator): APIBaseController
+    public class AdminController(
+        ISender _mediator,
+        IStringLocalizer<SharedResources> localizer) : APIBaseController(localizer)
     {
         [HttpPost("staff")]
         public async Task<IActionResult> CreateStaffUser(CreateStaffUserDto dto,

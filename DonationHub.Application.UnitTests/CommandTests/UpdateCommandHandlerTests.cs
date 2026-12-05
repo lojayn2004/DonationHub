@@ -6,6 +6,7 @@ using DonationHub.Domain.Models.Shared;
 using DonationHub.Domain.Results;
 using DonationHub.Domain.Results.Errors;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 using System.Text;
@@ -17,14 +18,21 @@ namespace DonationHub.Application.UnitTests.CommandTests
         private readonly Mock<IUnitOfWork> _uow = new();
         private readonly Mock<IGenericRepository<Category>> _categories = new();
         private readonly Mock<IGenericRepository<Campaign>> _campaigns = new();
+
+
+        private readonly Mock<IConcurrencyHandler<Campaign>> _concurrencyHandler = new();
+
+        public readonly Mock<IAuthorizationService> _authorizationService = new();
+
+
+
+        public readonly Mock<ICurrentUser> _currentUser = new();
         private readonly FakeTimeProvider _time =
             new(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero));
 
         private readonly UpdateCampaignHandler _handler;
 
-        private readonly Mock<IConcurrencyHandler<Campaign>> _concurrencyHandler = new();
-
-
+       
         public UpdateCommandHandlerTests()
         {
             _uow.Setup(u => u.GetRepository<Category>()).Returns(_categories.Object);
@@ -33,7 +41,11 @@ namespace DonationHub.Application.UnitTests.CommandTests
                 .ReturnsAsync(Result<int>.Success(1));
 
 
-            _handler = new UpdateCampaignHandler(_uow.Object, _time, _concurrencyHandler.Object);
+            _handler = new UpdateCampaignHandler(_uow.Object,
+                                                _time,
+                                                _concurrencyHandler.Object,
+                                                _authorizationService.Object,
+                                                _currentUser.Object);
         }
         private UpdateCampaignCommand BuildCommand(byte[] rowVersion) =>
             new UpdateCampaignCommand(Guid.NewGuid(), "حملة تجريب", "english title", "حملة تجريب", "english desc", 1000000,

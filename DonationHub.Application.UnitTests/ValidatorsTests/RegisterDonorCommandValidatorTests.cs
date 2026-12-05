@@ -1,13 +1,16 @@
 ﻿using DonationHub.Application.Features.Auth.Commands.Register;
 using FluentAssertions;
 using FluentValidation.TestHelper;
+using DonationHub.Application.UnitTests.TestSupport;
+using DonationHub.Shared.Localization;
 
 
 namespace DonationHub.Application.UnitTests.Validators
 {
     public class RegisterDonerCommandValidatorTests
     {
-        private readonly RegisterDonerCommandValidator _validator = new();
+        private readonly RegisterDonerCommandValidator _validator =
+            new(TestStringLocalizerFactory.Create<SharedResources>());
 
 
         private static RegisterDonerCommand CreateValidCommand(string password) => new(
