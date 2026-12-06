@@ -12,7 +12,8 @@ namespace DonationHub.Application.Features.Categories.Commands.CreateCategory
         IUnitOfWork _unitOfWork,
         IQuery<Category, CategoryResponse> _categoryQuery,
         ICurrentLanguage _lang,
-        TimeProvider _timeProvider) :
+        TimeProvider _timeProvider,
+        ICacheService? _cache = null) :
         IRequestHandler<CreateCategoryCommand, Result<CategoryResponse>>
     {
         public async Task<Result<CategoryResponse>> Handle
@@ -31,6 +32,8 @@ namespace DonationHub.Application.Features.Categories.Commands.CreateCategory
 
             categoryRepo.Add(category);
             await _unitOfWork.SavaChangesAsync(cancellationToken);
+            if (_cache != null)
+                await _cache.InvalidateAsync(CacheScopes.Categories, cancellationToken);
 
             return Result<CategoryResponse>.Success(category.ToLanguageResult(true, _lang.IsArabic));
 

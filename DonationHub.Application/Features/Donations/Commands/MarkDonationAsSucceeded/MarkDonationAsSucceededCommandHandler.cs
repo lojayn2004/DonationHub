@@ -10,8 +10,8 @@ using MediatR;
 namespace DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucceeded
 {
     public class MarkDonationAsSucceededCommandHandler(IUnitOfWork _unitOfWork,
-    
-        TimeProvider _timeProvider) : IRequestHandler<MarkDonationAsSucceededCommand, Result>
+        TimeProvider _timeProvider,
+        ICacheService? _cache = null) : IRequestHandler<MarkDonationAsSucceededCommand, Result>
     {
         public async Task<Result> Handle(MarkDonationAsSucceededCommand request, CancellationToken cancellationToken)
         {
@@ -30,12 +30,21 @@ namespace DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucc
                 return Result.Failure(updateResult.Error);
 
             var campaign = await campaignsRepo.GetByIdAsync(donation.CampaignId, cancellationToken);
+            if (campaign == null)
+                return Result.Failure(CampaignErrors.NotFound);
 
             var addDonationToCampaignResult = campaign.AddDonation(donation,
                 _timeProvider.GetUtcNow());
 
             if (!addDonationToCampaignResult.IsSuccess)
                 return Result.Failure(addDonationToCampaignResult.Error);
+
+            var saveResult = await _unitOfWork.SavaChangesAsync(cancellationToken);
+            if (!saveResult.IsSuccess)
+                return Result.Failure(saveResult.Error);
+
+            if (_cache != null)
+                await _cache.InvalidateAsync(CacheScopes.Campaigns, cancellationToken);
             return Result.Success();
 
 

@@ -7,6 +7,7 @@ namespace DonationHub.Shared.Options
     {
 
         public readonly static string SectionName = "CorsOptions";
+
         [Required]
         [MinLength(1, ErrorMessage = "Cors:AllowedOrigins must contain at least one origin.")]
         public string[] AllowedOrigins { get; set; }

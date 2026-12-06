@@ -106,6 +106,29 @@ Remove the latest unapplied migration during local development:
 dotnet ef migrations remove --project DonationHub.Infrastructure --startup-project DonationHub.API
 ```
 
+## Caching
+
+The API caches public, language-independent read data through `ICacheService`. The in-memory implementation is registered by the Application layer; the Infrastructure layer replaces it with `IDistributedCache` backed by Redis.
+
+Start Redis for local development:
+
+```powershell
+docker compose up -d redis
+```
+
+Cached resources and key shape:
+
+| Resource | Key | Expiration |
+|---|---|---|
+| Categories | `categories:list:{ar\|en}:v={version}:...` | Absolute/sliding durations from `Cache:Categories*Minutes` |
+| Active campaign list | `campaigns:list:{ar\|en}:v={campaign-version}:page=1:size=20:cat=all:status=active:search=none:sort=none:admin={true\|false}` | `Cache:CampaignList*Minutes` |
+| Success stories | `campaigns:success-stories:{ar\|en}:v={campaign-version}:...` | `Cache:SuccessStories*Minutes` |
+| Campaign detail | `campaigns:detail:{ar\|en}:v={campaign-version}:{campaign-id}:admin={true\|false}` | `Cache:CampaignDetail*Minutes` |
+
+Redis invalidation uses a version key per scope instead of prefix deletion. A campaign mutation invalidates the `campaigns` version; a category mutation invalidates the `categories` version. User-specific donation lists and other authorization-dependent resources are never cached under shared keys.
+
+Redis is a cache fallback, not a database. If Redis is unavailable, the Redis implementation logs a warning and loads/fills the value by executing the existing read factory. Cache misses and the short configured expiration provide a safety net.
+
 ## Run the API
 
 Restore, build, and run the API:

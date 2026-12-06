@@ -24,6 +24,22 @@ namespace DonationHub.Infrastructure.Specifications
                 inputQuery = inputQuery.Include(include);
             }
 
+            if(specification.OrderByAsc is not null)
+            {
+                inputQuery = inputQuery.OrderBy(specification.OrderByAsc);
+            }
+
+
+            if(specification.OrderByDesc is not null)
+            {
+                inputQuery = inputQuery.OrderByDescending(specification.OrderByDesc);
+            }
+
+            if(specification.IsPagingEnabled)
+            {
+                inputQuery = inputQuery.Skip(specification.Skip)
+                             .Take(specification.Take);
+            }
             var projectedQuery = inputQuery.Select(specification.Projection);
             return projectedQuery;
 

@@ -19,6 +19,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DonationHub.Infrastructure
 {
@@ -27,6 +29,11 @@ namespace DonationHub.Infrastructure
         public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, 
             IConfiguration configuration, IHostEnvironment environment)
         {
+            var redisConfiguration = configuration["Redis:Configuration"] ?? "localhost:6379";
+            services.AddStackExchangeRedisCache(options =>
+                options.Configuration = redisConfiguration);
+            // services.RemoveAll<ICacheService>();
+            services.AddSingleton<ICacheService, DistributedCacheService>();
 
             if (!environment.IsEnvironment("Testing"))
             {

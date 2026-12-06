@@ -10,6 +10,18 @@ namespace DonationHub.Application.Common.Contracts
 
         public Expression<Func<TIn, Tout>> Projection { get; protected set; } 
 
+        public int Skip { get; protected set; }
+
+        public int Take { get; protected set; }
+
+        public bool IsPagingEnabled { get; protected set; }
+
+        public Expression<Func<TIn, object>>? OrderByAsc { get; protected set; }
+
+        public Expression<Func<TIn, object>>? OrderByDesc{ get; protected set; }
+
+
+
         protected Specification(Expression<Func<TIn, bool>>? criteria)
         {
            if(criteria is not null) 
@@ -21,7 +33,16 @@ namespace DonationHub.Application.Common.Contracts
             Includes.Add(include);
         }
 
+        protected void ApplyPaging(int pageNumber, int pageSize)
+        {
+            Skip = (pageNumber - 1) * pageSize;
+            Take = pageSize;
+            IsPagingEnabled = true;
+        }
+
         
+
+
     }
     
 }

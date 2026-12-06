@@ -7,7 +7,8 @@ using DonationHub.Application.Features.Categories.Specifications;
 
 namespace DonationHub.Application.Features.Categories.Commands.DeleteCategory
 {
-    public class DeleteCategoryCommandHandler(IUnitOfWork _unitOfWork): IRequestHandler<DeleteCategoryCommand, Result>
+    public class DeleteCategoryCommandHandler(IUnitOfWork _unitOfWork,
+        ICacheService? _cache = null): IRequestHandler<DeleteCategoryCommand, Result>
     {
         public async Task<Result> Handle(DeleteCategoryCommand request, CancellationToken cancellationToken)
         {
@@ -24,6 +25,8 @@ namespace DonationHub.Application.Features.Categories.Commands.DeleteCategory
 
             categoryRepo.Delete(category);
             await _unitOfWork.SavaChangesAsync(cancellationToken);
+            if (_cache != null)
+                await _cache.InvalidateAsync(CacheScopes.Categories, cancellationToken);
             return Result.Success();
         }
     }

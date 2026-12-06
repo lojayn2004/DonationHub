@@ -12,7 +12,8 @@ namespace DonationHub.Application.Features.Campaigns.Commands.UpdateCampaign
                                       TimeProvider _timeProvider, 
                                       IConcurrencyHandler<Campaign> _concurrencyHandler,
                                       IAuthorizationService _authorizationService,
-                                      ICurrentUser _currentUser) : 
+                                      ICurrentUser _currentUser,
+                                      ICacheService? _cache = null) :
         IRequestHandler<UpdateCampaignCommand, Result>
     {
         public async Task<Result> Handle(UpdateCampaignCommand request, 
@@ -51,6 +52,8 @@ namespace DonationHub.Application.Features.Campaigns.Commands.UpdateCampaign
                 return Result.Failure(result.Error);
             }
 
+            if (_cache != null)
+                await _cache.InvalidateAsync(CacheScopes.Campaigns, cancellationToken);
             return Result.Success();
         }
     }

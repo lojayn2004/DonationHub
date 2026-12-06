@@ -10,8 +10,10 @@ using MediatR;
 
 namespace DonationHub.Application.Features.Campaigns.Commands.CreateCampaign
 {
-    public class CreateCampaignCommandHandler(IUnitOfWork _unitOfWork, 
-        TimeProvider _timeProvider, IQuery<Campaign, CampaignDto> _query): IRequestHandler<CreateCampaignCommand, Result<CampaignDto>>
+    public class CreateCampaignCommandHandler(IUnitOfWork _unitOfWork,
+        TimeProvider _timeProvider,
+        IQuery<Campaign, CampaignDto> _query,
+        ICacheService? _cache = null): IRequestHandler<CreateCampaignCommand, Result<CampaignDto>>
     {
         public async Task<Result<CampaignDto>> Handle(CreateCampaignCommand request, 
             CancellationToken cancellationToken)
@@ -34,6 +36,8 @@ namespace DonationHub.Application.Features.Campaigns.Commands.CreateCampaign
 
             campaignsRepo.Add(campaignResult.Value);
             await _unitOfWork.SavaChangesAsync(cancellationToken);
+            if (_cache != null)
+                await _cache.InvalidateAsync(CacheScopes.Campaigns, cancellationToken);
 
             
             var campaignDto = await _query.GetByIdAsync(campaignResult.Value.Id,

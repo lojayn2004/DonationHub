@@ -9,7 +9,8 @@ namespace DonationHub.Application.Features.Campaigns.Commands.DeleteCampaign
 {
     internal class DeleteCampaignCommandHandler(IUnitOfWork _unitOfWork, 
         IAuthorizationService _authorizationService,
-        ICurrentUser _currentUser) : IRequestHandler<DeleteCampaignCommand, Result>
+        ICurrentUser _currentUser,
+        ICacheService? _cache = null) : IRequestHandler<DeleteCampaignCommand, Result>
     {
         public async Task<Result> Handle(DeleteCampaignCommand request, 
         CancellationToken cancellationToken)
@@ -29,6 +30,8 @@ namespace DonationHub.Application.Features.Campaigns.Commands.DeleteCampaign
             
             campaignsRepo.Delete(campaign);
             await _unitOfWork.SavaChangesAsync(cancellationToken);
+            if (_cache != null)
+                await _cache.InvalidateAsync(CacheScopes.Campaigns, cancellationToken);
             return Result.Success();
         }
     }
