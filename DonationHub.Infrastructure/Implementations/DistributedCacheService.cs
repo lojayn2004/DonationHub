@@ -43,7 +43,11 @@ namespace DonationHub.Infrastructure.Implementations
             }
         }
 
-        public async Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory, CacheEntryOptions options, CancellationToken cancellationToken = default)
+        public async Task<T> GetOrCreateAsync<T>(string key, 
+                                                 Func<CancellationToken, 
+                                                 Task<T>> factory,
+                                                 CacheEntryOptions options,
+                                                 CancellationToken cancellationToken = default)
         {
             var cached = await GetAsync<T>(key, cancellationToken);
             if (cached is not null)

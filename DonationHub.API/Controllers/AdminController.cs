@@ -1,10 +1,12 @@
-﻿using DonationHub.API.Dtos.Auth;
+﻿using Asp.Versioning;
+using DonationHub.API.Dtos.Auth;
+using DonationHub.API.Dtos.Donations;
 using DonationHub.Application.Features.Auth.Commands.CreateStaff;
+using DonationHub.Application.Features.Donations.Queries.GetAllDonations;
+using DonationHub.Shared.Localization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Asp.Versioning;
-using DonationHub.Shared.Localization;
 using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.Controllers
@@ -17,6 +19,20 @@ namespace DonationHub.API.Controllers
         ISender _mediator,
         IStringLocalizer<SharedResources> localizer) : APIBaseController(localizer)
     {
+        [HttpGet("donations")]
+        public async Task<IActionResult> GetDonations(
+            [FromQuery] GetDonationQueryParams queryParams,
+            CancellationToken ct = default)
+        {
+            var query = new GetAllDonationsQuery(queryParams.page, queryParams.pageSize, 
+                                                 queryParams.status, queryParams.campaignId, 
+                                                 queryParams.donorId, queryParams.from, queryParams.to);
+            var result = await _mediator.Send(query, ct);
+            if (!result.IsSuccess)
+                return GetProblemResult(result.Error!);
+            return Ok(result.Value);
+        }
+
         [HttpPost("staff")]
         public async Task<IActionResult> CreateStaffUser(CreateStaffUserDto dto,
                                                          CancellationToken ct)

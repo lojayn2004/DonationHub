@@ -7,6 +7,7 @@ using DonationHub.Application.Features.Campaigns.Commands.UpdateCampaignStatus;
 using DonationHub.Application.Features.Campaigns.Queries.GetActiveCampaigns;
 using DonationHub.Application.Features.Campaigns.Queries.GetCampaignById;
 using DonationHub.Application.Features.Campaigns.Queries.GetSuccessStories;
+using DonationHub.Application.Features.Campaigns.Queries.GetMyCampaigns;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -39,9 +40,13 @@ namespace DonationHub.API.Controllers
 
 
         [HttpGet]
-        public async Task<IActionResult> Get(CancellationToken ct)
+        public async Task<IActionResult> Get(
+            [FromQuery] GetCampaigQueryParams queryParams,
+            CancellationToken ct = default)
         {
-            var query = new GetActiveCampaignsQuery(base.IsAdminOrCampaignManager);
+            var query = new GetActiveCampaignsQuery(base.IsAdminOrCampaignManager, queryParams.page,
+                queryParams.pageSize, queryParams.search, queryParams.categoryId, queryParams.status, 
+                queryParams.sortBy, queryParams.descending);
 
             var result = await _mediator.Send(query, ct);
             if (!result.IsSuccess)
@@ -51,15 +56,31 @@ namespace DonationHub.API.Controllers
         }
 
         [HttpGet("success-stories")]
-        public async Task<IActionResult> GetSuccessStories(CancellationToken ct)
+        public async Task<IActionResult> GetSuccessStories(
+             [FromQuery] GetCampaigQueryParams queryParams,
+            CancellationToken ct = default)
         {
-            var query = new GetSuccessStoriesQuery(base.IsAdminOrCampaignManager);
+            var query = new GetSuccessStoriesQuery(base.IsAdminOrCampaignManager, queryParams.page,
+                queryParams.pageSize, queryParams.search, queryParams.categoryId, queryParams.sortBy, queryParams.descending);
 
             var result = await _mediator.Send(query, ct);
             if (!result.IsSuccess)
                 return GetProblemResult(result.Error!);
 
             return Ok(result.Value!);
+        }
+
+        [HttpGet("mine")]
+        [Authorize]
+        public async Task<IActionResult> GetMine(
+            [FromQuery] GetCampaigQueryParams queryParams,
+            CancellationToken ct = default)
+        {
+            var result = await _mediator.Send(new GetMyCampaignsQuery(
+                queryParams.page, queryParams.pageSize, queryParams.search, queryParams.categoryId, queryParams.status, queryParams.sortBy, queryParams.descending), ct);
+            if (!result.IsSuccess)
+                return GetProblemResult(result.Error!);
+            return Ok(result.Value);
         }
 
         [HttpPut("{id:guid}")]

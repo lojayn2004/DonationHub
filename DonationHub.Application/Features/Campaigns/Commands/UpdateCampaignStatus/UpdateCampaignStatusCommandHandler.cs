@@ -1,4 +1,5 @@
 ﻿using DonationHub.Application.Common.Contracts;
+using DonationHub.Application.Common.Helpers;
 using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Results;
 using DonationHub.Domain.Results.Errors;

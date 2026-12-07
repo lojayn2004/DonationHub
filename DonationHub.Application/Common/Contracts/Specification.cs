@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using DonationHub.Application.Common.Dtos;
 
 namespace DonationHub.Application.Common.Contracts
 {
@@ -20,6 +21,9 @@ namespace DonationHub.Application.Common.Contracts
 
         public Expression<Func<TIn, object>>? OrderByDesc{ get; protected set; }
 
+        public int Page { get; private set; } = 1;
+
+        public int PageSize { get; private set; } = 20;
 
 
         protected Specification(Expression<Func<TIn, bool>>? criteria)
@@ -33,14 +37,26 @@ namespace DonationHub.Application.Common.Contracts
             Includes.Add(include);
         }
 
+        // TODO:  I FEEL i may enhance to put this in a separate class to handle paging and sorting
         protected void ApplyPaging(int pageNumber, int pageSize)
         {
-            Skip = (pageNumber - 1) * pageSize;
-            Take = pageSize;
+            if(pageSize <= 0)
+                pageSize = 20;
+            pageSize = Math.Min(pageSize, 50);
+
+            
+            Skip = (int)Math.Min((long)(Page - 1) * PageSize, int.MaxValue);
+            Take = PageSize;
             IsPagingEnabled = true;
         }
 
-        
+        protected void ApplyOrderBy(Expression<Func<TIn, object>> orderBy, bool descending)
+        {
+            if (descending)
+                OrderByDesc = orderBy;
+            else
+                OrderByAsc = orderBy;
+        }
 
 
     }

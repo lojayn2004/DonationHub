@@ -7,6 +7,7 @@ using DonationHub.Domain.Results.Errors;
 using MediatR;
 using DonationHub.Shared.Options;
 using Microsoft.Extensions.Options;
+using DonationHub.Application.Common.Helpers;
 
 namespace DonationHub.Application.Features.Campaigns.Queries.GetCampaignById
 {
@@ -29,16 +30,21 @@ namespace DonationHub.Application.Features.Campaigns.Queries.GetCampaignById
             }
 
             var version = await _cache.GetVersionAsync(CacheScopes.Campaigns, cancellationToken);
+
             var key = CacheKeys.CampaignDetail(_curLanguage.Code, request.isAdmin, request.id, version);
+
             var options = _cacheOptions?.Value ?? new CacheOptions();
+
+            var cachingOptions = new CacheEntryOptions(
+                TimeSpan.FromMinutes(options.CampaignDetailAbsoluteMinutes),
+                TimeSpan.FromMinutes(options.CampaignDetailSlidingMinutes));
+
             var campaignDto = await _cache.GetOrCreateAsync(key, async ct =>
             {
                 var dto = await _query.GetByIdAsync(request.id,
                     new CampaignWithCategorySpecification(_timeProvider), ct);
                 return dto?.ToLanguageResult(request.isAdmin, _curLanguage.IsArabic);
-            }, new CacheEntryOptions(
-                TimeSpan.FromMinutes(options.CampaignDetailAbsoluteMinutes),
-                TimeSpan.FromMinutes(options.CampaignDetailSlidingMinutes)), cancellationToken);
+            }, cachingOptions, cancellationToken);
 
             if (campaignDto == null)
                 return Result<CampaignDto>.Failure(CampaignErrors.NotFound);

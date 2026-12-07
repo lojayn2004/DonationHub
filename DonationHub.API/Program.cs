@@ -16,6 +16,8 @@ using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
 using DonationHub.Application.Features.Campaigns;
 
+// TODO: REFACTOR THIS TO INCLDUE EXTENSION METHODS BECAUSE THE FILE IS TO BIG
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,37 +31,56 @@ builder.Services.AddControllers()
         (_, factory) => factory.Create(typeof(SharedResources));
     });
 
+// =============================================== CONFIGURATIONS FROM appsettings.json ===============================================
 builder.Services.AddOptionsConfiguration(builder.Configuration);
 builder.Services.AddDonationHubRateLimiting(builder.Configuration);
 
+
+// =============================================== INFRASTRUCTURE SERVICES ===============================================
 builder.Services.AddApplicationServices()
     .AddInfrastructureServices(builder.Configuration, 
     builder.Environment);
 
-builder.Services.AddApiVersioning(options =>
-    {
-        options.DefaultApiVersion = new ApiVersion(1, 0);
-        options.ReportApiVersions = true;
-        options.ApiVersionReader = new UrlSegmentApiVersionReader();
-    })
-    .AddMvc()
-    .AddApiExplorer(options =>
-    {
-        options.GroupNameFormat = "'v'VVV";
-        options.SubstituteApiVersionInUrl = true;
-    });
 
-builder.Services.AddOpenApi("v1", options =>
+// =============================================== API VERSIONING ===============================================
+// Register API versioning services into the DI container
+builder.Services.AddApiVersioning(options =>
 {
-    options.ShouldInclude = description => description.GroupName == "v1";
-    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+    // Sets the default API version to 1.0 when no version is explicitly specified by the client.
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+
+    // Enables the API to report supported and deprecated API versions
+    // via the 'api-supported-versions' and 'api-deprecated-versions' response headers.
+    options.ReportApiVersions = true;
+
+    // Configures the API version to be read from the URL segment
+    
+    options.ApiVersionReader = new UrlSegmentApiVersionReader();
+})
+// Integrates API versioning with MVC (controllers/actions) so that
+.AddMvc()
+// Extends API versioning to work with API Explorer (OpenAPI/Swagger)
+// for generating versioned API documentation.
+.AddApiExplorer(options =>
+{
+
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
 });
 
+builder.Services.AddOpenApi();
+
+
+// configure cutom validation problem response factory to return localized error messages
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = ValidationProblemFactory.Create;
 });
 
+
+builder.Services.AddHttpContextAccessor();
+
+// =============================================== CORS ===============================================
 
 var corsSettings = builder.Configuration
     .GetSection(CorsOptions.SectionName)
@@ -73,13 +94,22 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod()
               .AllowAnyHeader();
     });
+
+   
 });
+
+// =============================================== EXCEPTION HANDLING ===============================================
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+
+// =============================================== CUSTOM SERVICES ===============================================
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
 // ==================================================== AUTHORIZATION ====================================================
+builder.Services.AddScoped<IAuthorizationHandler, CampaignOwnershipHandler>();
+
 
 builder.Services.AddAuthorization(options =>
 {
@@ -92,7 +122,7 @@ builder.Services.AddAuthorization(options =>
        p => p.AddRequirements(new CampaignOwnershipRequirement()));
 });
 
-builder.Services.AddScoped<IAuthorizationHandler, CampaignOwnershipHandler>();
+
 
 var app = builder.Build();
 

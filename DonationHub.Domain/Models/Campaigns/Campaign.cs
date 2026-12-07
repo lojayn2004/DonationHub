@@ -1,5 +1,4 @@
-﻿using DonationHub.Domain.Exceptions;
-using DonationHub.Domain.Models.Categories;
+﻿using DonationHub.Domain.Models.Categories;
 using DonationHub.Domain.Models.Donations;
 using DonationHub.Domain.Models.Shared;
 using DonationHub.Domain.Results;

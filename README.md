@@ -192,6 +192,9 @@ Campaign routes use the singular `/api/v1/campaign` path.
 | `PUT` | `/api/v1/campaign/{id}` | Admin | Update campaign details |
 | `PATCH` | `/api/v1/campaign/{id}` | Admin | Update campaign status |
 | `DELETE` | `/api/v1/campaign/{id}` | Admin | Delete a campaign |
+| `GET` | `/api/v1/campaign/mine` | Authenticated | List the signed-in user's campaigns |
+| `GET` | `/api/v1/donations/mine` | Authenticated | List the signed-in user's donations |
+| `GET` | `/api/v1/admin/donations` | Admin | List donations with administrative filters |
 
 For admin routes, send `Authorization: Bearer <access-token>`. Read responses choose Arabic fields when the request's `Accept-Language` header starts with `ar` (for example, `ar` or `ar-SA`); otherwise they return English fields. For example:
 
@@ -201,6 +204,26 @@ Accept-Language: ar
 ```
 
 The request/response schemas and validation details are available in the OpenAPI document and Scalar API reference.
+
+## Pagination, filtering, and sorting
+
+The campaign list and success-stories endpoints accept `page` (default `1`), `pageSize` (default `20`, capped at `50`), `search`, `categoryId`, `sortBy`, and `descending` query parameters. Campaign lists also accept `status` for admins. Search matches only the title in the current request language (`Accept-Language: ar` searches `TitleAr`; other languages search `TitleEn`). Allowed campaign sort values are `endDate`, `raisedAmount`, and `createdAt`; unsupported values use `createdAt` descending. Requests below page 1 are treated as page 1.
+
+The campaign and donation “mine” endpoints apply the user ID from the authenticated principal on the server; clients cannot choose another user's ID. `/api/v1/admin/donations` additionally accepts `status`, `campaignId`, `donorId`, `from`, and `to` filters.
+
+Paged responses use this shape:
+
+```json
+{
+  "items": [],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 0,
+  "totalPages": 0
+}
+```
+
+Filtering, matching-row count, stable ordering (including an ID tie-breaker), and `Skip`/`Take` run in EF Core before materialization. To inspect SQL locally, set `Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command` to `Information`, call a list endpoint, and confirm the generated SQL includes `ORDER BY` and `OFFSET ... FETCH`.
 
 ## Run tests
 

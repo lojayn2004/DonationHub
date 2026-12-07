@@ -71,6 +71,12 @@ namespace DonationHub.Application.UnitTests.CommandTests
             _campaigns.Setup(r => r.GetByIdAsync(cmd.campaignId, It.IsAny<CancellationToken>()))
                       .ReturnsAsync(CreateValidCampaign());
 
+            _authorizationService.Setup(a => a.AuthorizeAsync(
+                  _currentUser.Object.Principal,
+                  It.IsAny<Campaign>(),
+                  It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+                      .ReturnsAsync(AuthorizationResult.Success());
+
             _uow.Setup(u => u.SavaChangesAsync(It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Result<int>.Failure(CommonErrors.ConcurrencyConflict));
 

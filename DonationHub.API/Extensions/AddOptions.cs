@@ -32,6 +32,7 @@ namespace DonationHub.API.Extensions
                 .BindConfiguration(RateLimitOptions.SectionName)
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
+
             services.AddOptions<CacheOptions>()
                 .BindConfiguration(CacheOptions.SectionName)
                 .ValidateDataAnnotations()

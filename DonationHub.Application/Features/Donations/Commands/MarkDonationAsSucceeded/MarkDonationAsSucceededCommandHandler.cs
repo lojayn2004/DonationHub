@@ -1,6 +1,7 @@
 ﻿
 
 using DonationHub.Application.Common.Contracts;
+using DonationHub.Application.Common.Helpers;
 using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Models.Donations;
 using DonationHub.Domain.Results;

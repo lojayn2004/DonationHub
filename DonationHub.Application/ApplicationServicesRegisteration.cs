@@ -22,8 +22,8 @@ namespace DonationHub.Application
 
             services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
             services.AddScoped<ICurrentLanguage, CurrentLanguage>();
-            services.AddMemoryCache();
-            services.AddSingleton<ICacheService, MemoryCacheService>();
+            
+      
             return services;
         }
     }

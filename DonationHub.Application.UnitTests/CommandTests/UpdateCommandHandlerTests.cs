@@ -1,5 +1,6 @@
 ﻿using DonationHub.Application.Common.Contracts;
 using DonationHub.Application.Features.Campaigns.Commands.UpdateCampaign;
+using DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucceeded;
 using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Models.Categories;
 using DonationHub.Domain.Models.Shared;
@@ -59,7 +60,13 @@ namespace DonationHub.Application.UnitTests.CommandTests
 
             _campaigns.Setup(u => u.GetByIdAsync(cmd.campaignId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(CreateValidCampaign());
-                
+
+            _authorizationService.Setup(a => a.AuthorizeAsync(
+                   _currentUser.Object.Principal,
+                   It.IsAny<Campaign>(),
+                   It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+                       .ReturnsAsync(AuthorizationResult.Success());
+
             _uow.Setup(u => u.SavaChangesAsync(It.IsAny<CancellationToken>()))
                .ReturnsAsync(Result<int>.Failure(CommonErrors.ConcurrencyConflict));
 
@@ -75,6 +82,7 @@ namespace DonationHub.Application.UnitTests.CommandTests
             var cmd = BuildCommand(rowVersion);
             _campaigns.Setup(r => r.GetByIdAsync(cmd.campaignId, It.IsAny<CancellationToken>()))
                       .ReturnsAsync((Campaign?)null);
+           
 
             var result = await _handler.Handle(cmd, It.IsAny<CancellationToken>());
 

@@ -28,7 +28,8 @@ namespace DonationHub.API.Controllers
         [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Register(RegisterDto dto, CancellationToken ct)
         {
-            var command = new RegisterDonerCommand(dto.Email, dto.Password, dto.FullName, dto.UserName, dto.PreferredLanguage);
+            var command = new RegisterDonerCommand(dto.Email, dto.Password, dto.FullName, 
+                                                   dto.UserName, dto.PreferredLanguage);
             var result = await _mediator.Send(command, ct);
             if(!result.IsSuccess)
                 return GetProblemResult(result.Error!);

@@ -2,7 +2,10 @@
 {
     public static class Policies
     {
-        public const string CanManageCampaigns = nameof(CanManageCampaigns); // role only
-        public const string CampaignOwner = nameof(CampaignOwner);      // role + owner 
+        // role only (Admin + CampaignManager)
+        public const string CanManageCampaigns = nameof(CanManageCampaigns); 
+
+        // role + owner 
+        public const string CampaignOwner = nameof(CampaignOwner);     
     }
 }

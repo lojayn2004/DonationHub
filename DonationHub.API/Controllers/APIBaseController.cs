@@ -12,11 +12,6 @@ namespace DonationHub.API.Controllers
             HttpContext?.User.IsInRole("Admin") == true ||
             HttpContext?.User.IsInRole("CampaignManager") == true;
 
-        protected string Localize(string key, string? fallback = null)
-        {
-            var value = localizer[key];
-            return value.ResourceNotFound ? fallback ?? key : value.Value;
-        }
 
         protected IActionResult GetProblemResult(Error error)
         {
@@ -44,6 +39,12 @@ namespace DonationHub.API.Controllers
             };
 
 
+        }
+
+        protected string Localize(string key, string? fallback = null)
+        {
+            var value = localizer[key];
+            return value.ResourceNotFound ? fallback ?? key : value.Value;
         }
     }
 

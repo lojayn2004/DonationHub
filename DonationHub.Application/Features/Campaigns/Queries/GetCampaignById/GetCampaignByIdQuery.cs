@@ -4,7 +4,8 @@ using MediatR;
 
 namespace DonationHub.Application.Features.Campaigns.Queries.GetCampaignById
 {
-    public record GetCampaignById(Guid id, bool isAdmin): IRequest<Result<CampaignDto>>
+    public record GetCampaignById(Guid id,
+        bool isAdmin): IRequest<Result<CampaignDto>>
     {
         
     }

@@ -19,8 +19,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
-using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using DonationHub.Infrastructure.Helpers;
+
 
 namespace DonationHub.Infrastructure
 {
@@ -32,7 +32,7 @@ namespace DonationHub.Infrastructure
             var redisConfiguration = configuration["Redis:Configuration"] ?? "localhost:6379";
             services.AddStackExchangeRedisCache(options =>
                 options.Configuration = redisConfiguration);
-            // services.RemoveAll<ICacheService>();
+          
             services.AddSingleton<ICacheService, DistributedCacheService>();
 
             if (!environment.IsEnvironment("Testing"))
@@ -68,21 +68,11 @@ namespace DonationHub.Infrastructure
                         .GetSection("JwtOptions")
                         .Get<JwtOptions>() ?? throw new InvalidOperationException("JWT options not configured");
 
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateIssuer = true,
-                        ValidIssuer = jwtOptions.Issuer,
+                    options.TokenValidationParameters = TokenValidationHelper.GetTokenValidationParameters(jwtOptions);
 
-                        ValidateAudience = true,
-                        ValidAudience = jwtOptions.Audience,
 
-                        ValidateLifetime = true,
-                        ClockSkew = TimeSpan.Zero,
 
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(
-                            Encoding.UTF8.GetBytes(jwtOptions.SecretKey))
-                    };
+                    // TODO: Refactor this to use method in extendsion class to reduce code lengthh here
 
                     options.Events = new JwtBearerEvents
                     {
@@ -127,11 +117,13 @@ namespace DonationHub.Infrastructure
                 });
 
 
-  
+            // =============================== REGISTER SEEDERS ===============================
             services.AddScoped<IDataSeeder, CategoriesSeeder>();
             services.AddScoped<IDataSeeder, RolesSeeder>();
             services.AddScoped<IDataSeeder, UsersSeeder>();
-            
+
+
+            // =============================== REGISTER SERVICE ===============================
             services.AddScoped(typeof(IQuery<,>), typeof(Query<,>));
             services.AddScoped(typeof(IConcurrencyHandler<>), typeof(ConcurrentHandler<>));
             services.AddScoped<IIdentityService, IdentityService>();
@@ -149,7 +141,7 @@ namespace DonationHub.Infrastructure
             var seeders = scope.ServiceProvider.GetServices<IDataSeeder>();
             foreach(var seeder in seeders)
             {
-                Console.WriteLine($"Seeding data using {seeder.GetType().Name}...");
+                
                 await seeder.SeedAllAsync(ct);
             }
         }

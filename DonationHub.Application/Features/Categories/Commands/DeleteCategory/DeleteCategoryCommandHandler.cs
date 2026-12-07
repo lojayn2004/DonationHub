@@ -4,6 +4,7 @@ using DonationHub.Domain.Models.Categories;
 using MediatR;
 using DonationHub.Domain.Results.Errors;
 using DonationHub.Application.Features.Categories.Specifications;
+using DonationHub.Application.Common.Helpers;
 
 namespace DonationHub.Application.Features.Categories.Commands.DeleteCategory
 {

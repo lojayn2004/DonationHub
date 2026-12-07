@@ -1,6 +1,4 @@
-﻿
-
-namespace DonationHub.Domain.Models.Donations
+﻿namespace DonationHub.Domain.Models.Donations
 {
     public  enum DonationStatus
     {

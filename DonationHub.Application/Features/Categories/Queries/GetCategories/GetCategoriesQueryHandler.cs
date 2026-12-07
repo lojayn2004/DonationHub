@@ -6,6 +6,7 @@ using DonationHub.Domain.Results;
 using MediatR;
 using DonationHub.Shared.Options;
 using Microsoft.Extensions.Options;
+using DonationHub.Application.Common.Helpers;
 
 
 namespace DonationHub.Application.Features.Categories.Queries.GetCategories

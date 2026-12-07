@@ -1,7 +1,7 @@
 using DonationHub.Application.Common.Contracts;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace DonationHub.Application.Common.Implementations
+namespace DonationHub.Infrastructure.Implementations
 {
     public class MemoryCacheService(IMemoryCache cache) : ICacheService
     {

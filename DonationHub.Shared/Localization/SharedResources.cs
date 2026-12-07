@@ -1,5 +1,8 @@
-namespace DonationHub.Shared.Localization;
-
-public sealed class SharedResources
+namespace DonationHub.Shared.Localization
 {
+
+    public sealed class SharedResources
+    {
+    }
+
 }

@@ -5,85 +5,89 @@ using System.Threading.RateLimiting;
 using DonationHub.Application.Common.Dtos;
 using DonationHub.Shared.Localization;
 using DonationHub.Shared.Options;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Localization;
 
-namespace DonationHub.API.RateLimiting;
-
-public static class RateLimitingExtensions
+// DANGERRRRRRRRRRRRRRRRRRRRRRRRRR
+namespace DonationHub.API.RateLimiting
 {
-    private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public static IServiceCollection AddDonationHubRateLimiting(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    public static class RateLimitingExtensions
     {
-        var limits = configuration.GetSection(RateLimitOptions.SectionName).Get<RateLimitOptions>()
-            ?? new RateLimitOptions();
+        private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
+        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-        services.AddRateLimiter(options =>
+        public static IServiceCollection AddDonationHubRateLimiting(
+            this IServiceCollection services,
+            IConfiguration configuration)
         {
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                CreateLimiter(GetClientIp(context), limits.GlobalRequestsPerMinute));
+            var limits = configuration.GetSection(RateLimitOptions.SectionName).Get<RateLimitOptions>()
+                ?? new RateLimitOptions();
 
-            options.AddPolicy(RateLimitPolicies.Auth, context =>
-                CreateLimiter(GetClientIp(context), limits.AuthRequestsPerMinute));
-
-            options.AddPolicy(RateLimitPolicies.Donations, context =>
+            services.AddRateLimiter(options =>
             {
-                var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                    ?? context.User.FindFirstValue("sub");
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    CreateLimiter(GetClientIp(context), limits.GlobalRequestsPerMinute));
 
-                var partitionKey = userId is null ? GetClientIp(context) : $"user:{userId}";
-                return CreateLimiter(partitionKey, limits.DonationsRequestsPerMinute);
+                options.AddPolicy(RateLimitPolicies.Auth, context =>
+                    CreateLimiter(GetClientIp(context), limits.AuthRequestsPerMinute));
+
+                options.AddPolicy(RateLimitPolicies.Donations, context =>
+                {
+                    var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                        ?? context.User.FindFirstValue("sub");
+
+                    var partitionKey = userId is null ? GetClientIp(context) : $"user:{userId}";
+                    return CreateLimiter(partitionKey, limits.DonationsRequestsPerMinute);
+                });
+
+                options.OnRejected = async (rejection, cancellationToken) =>
+                {
+                    var context = rejection.HttpContext;
+                    var localizer = context.RequestServices
+                        .GetRequiredService<IStringLocalizer<SharedResources>>();
+                    var retryAfter = rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfterValue)
+                        ? retryAfterValue
+                        : Window;
+
+                    context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    context.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds))
+                        .ToString(CultureInfo.InvariantCulture);
+
+                    var problemDetails = new ProblemDetailsDto
+                    {
+                        Title = localizer["Common.RateLimited"],
+                        Code = "Common.RateLimited",
+                        Status = StatusCodes.Status429TooManyRequests,
+                        TraceId = context.TraceIdentifier,
+                        Type = "https://httpstatuses.io/429"
+                    };
+
+                    context.Response.ContentType = "application/problem+json";
+                    await JsonSerializer.SerializeAsync(
+                        context.Response.Body,
+                        problemDetails,
+                        JsonOptions,
+                        cancellationToken: cancellationToken);
+                };
             });
 
-            options.OnRejected = async (rejection, cancellationToken) =>
-            {
-                var context = rejection.HttpContext;
-                var localizer = context.RequestServices
-                    .GetRequiredService<IStringLocalizer<SharedResources>>();
-                var retryAfter = rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfterValue)
-                    ? retryAfterValue
-                    : Window;
+            return services;
+        }
 
-                context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                context.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds))
-                    .ToString(CultureInfo.InvariantCulture);
-
-                var problemDetails = new ProblemDetailsDto
+        private static RateLimitPartition<string> CreateLimiter(string partitionKey, int permitLimit) =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey,
+                _ => new FixedWindowRateLimiterOptions
                 {
-                    Title = localizer["Common.RateLimited"],
-                    Code = "Common.RateLimited",
-                    Status = StatusCodes.Status429TooManyRequests,
-                    TraceId = context.TraceIdentifier,
-                    Type = "https://httpstatuses.io/429"
-                };
+                    AutoReplenishment = true,
+                    PermitLimit = permitLimit,
+                    QueueLimit = 0,
+                    Window = Window
+                });
 
-                context.Response.ContentType = "application/problem+json";
-                await JsonSerializer.SerializeAsync(
-                    context.Response.Body,
-                    problemDetails,
-                    JsonOptions,
-                    cancellationToken: cancellationToken);
-            };
-        });
-
-        return services;
+        private static string GetClientIp(HttpContext context) =>
+            context.Connection.RemoteIpAddress?.ToString() 
+            ?? throw new AccessViolationException("Unable to determine client IP address");
     }
 
-    private static RateLimitPartition<string> CreateLimiter(string partitionKey, int permitLimit) =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey,
-            _ => new FixedWindowRateLimiterOptions
-            {
-                AutoReplenishment = true,
-                PermitLimit = permitLimit,
-                QueueLimit = 0,
-                Window = Window
-            });
-
-    private static string GetClientIp(HttpContext context) =>
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

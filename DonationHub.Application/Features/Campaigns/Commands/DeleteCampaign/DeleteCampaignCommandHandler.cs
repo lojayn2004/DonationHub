@@ -1,4 +1,5 @@
 ﻿using DonationHub.Application.Common.Contracts;
+using DonationHub.Application.Common.Helpers;
 using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Results;
 using DonationHub.Domain.Results.Errors;
@@ -30,8 +31,11 @@ namespace DonationHub.Application.Features.Campaigns.Commands.DeleteCampaign
             
             campaignsRepo.Delete(campaign);
             await _unitOfWork.SavaChangesAsync(cancellationToken);
+
+
             if (_cache != null)
                 await _cache.InvalidateAsync(CacheScopes.Campaigns, cancellationToken);
+
             return Result.Success();
         }
     }

@@ -1,6 +1,4 @@
-﻿
-using FluentValidation;
-using MediatR;
+﻿using FluentValidation;
 using DonationHub.Shared.Localization;
 using Microsoft.Extensions.Localization;
 

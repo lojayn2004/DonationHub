@@ -1,4 +1,5 @@
 using DonationHub.Application.Common.Contracts;
+using DonationHub.Application.Common.Helpers;
 using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Results;
 using DonationHub.Domain.Results.Errors;
@@ -38,6 +39,7 @@ namespace DonationHub.Application.Features.Campaigns.Commands.UpdateCampaign
 
             if (!updateResult.IsSuccess)
                 return Result.Failure(updateResult.Error);
+
             campaignRepo.Update(campaign);
             _concurrencyHandler.HandleConcurrentUpdate(campaign, request.rowVersion);
 

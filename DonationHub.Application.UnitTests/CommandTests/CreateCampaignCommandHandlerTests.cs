@@ -32,7 +32,7 @@ namespace DonationHub.Application.UnitTests.CommandTests
             _uow.Setup(u => u.SavaChangesAsync(It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Result<int>.Success(1));
 
-            _handler = new CreateCampaignCommandHandler(_uow.Object, _time, _query.Object);
+            _handler = new CreateCampaignCommandHandler(_uow.Object, _time, _query.Object, null);
         }
 
 
