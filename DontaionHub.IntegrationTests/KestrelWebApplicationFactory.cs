@@ -69,7 +69,7 @@ namespace DontaionHub.IntegrationTests
 
                 services.AddDbContext<ApplicationDbContext>(o => o
                    .UseSqlServer(connectionString ?? 
-                   "Server=.;Database=DonationHubTestDb_v4;Trusted_Connection=True;TrustServerCertificate=True")
+                   "Server=.;Database=DonationHubTestDb_v5;Trusted_Connection=True;TrustServerCertificate=True")
                    .AddInterceptors(new SoftDeleteInterceptor()));
             });
         }

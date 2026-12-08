@@ -86,15 +86,17 @@ builder.Services.AddHttpContextAccessor();
 
 var corsSettings = builder.Configuration
     .GetSection(CorsOptions.SectionName)
-    .Get<CorsOptions>();
+    .Get<CorsOptions>()
+    ?? throw new InvalidOperationException(
+        $"Configuration section '{CorsOptions.SectionName}' is required.");
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontendApp", policy =>
     {
         policy.WithOrigins(corsSettings.AllowedOrigins)
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+              .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+              .WithHeaders("Accept", "Authorization", "Content-Type");
     });
 
    

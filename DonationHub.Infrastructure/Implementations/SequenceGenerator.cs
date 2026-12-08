@@ -1,17 +1,26 @@
 ﻿
 using DonationHub.Application.Common.Contracts;
+using DonationHub.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace DonationHub.Infrastructure.Implementations
 {
-    public class SequenceGenerator (DbContext _db): ISequenceGenerator
+    public class SequenceGenerator (ApplicationDbContext _db): ISequenceGenerator
     {
         public async Task<long> GetRecieptSequenceAsync(CancellationToken ct)
         {
-            var seq = await _db.Database
-                .SqlQueryRaw<long>("SELECT NEXT VALUE FOR dbo.receipt_seq AS Value")
-                .SingleAsync(ct);
-            return seq;
+            var conn = _db.Database.GetDbConnection();
+
+            if (conn.State != ConnectionState.Open)
+                await conn.OpenAsync(ct);
+
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT NEXT VALUE FOR dbo.receipt_seq";
+            cmd.CommandType = CommandType.Text;
+
+            var result = await cmd.ExecuteScalarAsync(ct);
+            return Convert.ToInt64(result);
         }
     }
 }

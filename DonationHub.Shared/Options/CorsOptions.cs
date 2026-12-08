@@ -10,6 +10,6 @@ namespace DonationHub.Shared.Options
 
         [Required]
         [MinLength(1, ErrorMessage = "Cors:AllowedOrigins must contain at least one origin.")]
-        public string[] AllowedOrigins { get; set; }
+        public string[] AllowedOrigins { get; set; } = [];
     }
 }

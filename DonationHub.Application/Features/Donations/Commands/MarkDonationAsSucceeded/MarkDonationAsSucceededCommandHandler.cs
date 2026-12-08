@@ -42,7 +42,14 @@ namespace DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucc
             // add the donation to the campaign and update the raised amount
             var addDonationResult = campaign.AddDonation(donation, _timeProvider.GetUtcNow());
             if (!addDonationResult.IsSuccess)
+            {
+                if (addDonationResult.Error == CampaignErrors.NotActive)
+                {
+                    // log: in sprint 4 that the campaign is not active, but we still want to mark the donation as succeeded
+                    return Result.Success();
+                }
                 return Result.Failure(addDonationResult.Error!);
+            }
 
             var saveResult = await _unitOfWork.SavaChangesAsync(cancellationToken);
             if (!saveResult.IsSuccess)
