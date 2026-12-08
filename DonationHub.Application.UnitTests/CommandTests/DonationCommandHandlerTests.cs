@@ -1,8 +1,6 @@
 using DonationHub.Application.Common.Contracts;
 using DonationHub.Application.Features.Donations.Commands.AddDonataion;
 using DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucceeded;
-using DonationHub.Application.Features.Donations.Common;
-using DonationHub.Application.Features.Donations.Queries.GetDonationById;
 using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Models.Donations;
 using DonationHub.Domain.Models.Shared;
@@ -21,6 +19,8 @@ public class DonationCommandHandlerTests
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly Mock<IGenericRepository<Donation>> _donations = new();
     private readonly Mock<IGenericRepository<Campaign>> _campaigns = new();
+
+    private readonly Mock<ISequenceGenerator> _seqGenerator = new();
     private readonly FakeTimeProvider _timeProvider =
         new(new DateTimeOffset(2025, 1, 15, 10, 0, 0, TimeSpan.Zero));
 
@@ -74,7 +74,9 @@ public class DonationCommandHandlerTests
             .ReturnsAsync(campaign);
         _unitOfWork.Setup(unitOfWork => unitOfWork.SavaChangesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<int>.Failure(CommonErrors.ConcurrencyConflict));
-        var handler = new MarkDonationAsSucceededCommandHandler(_unitOfWork.Object, _timeProvider);
+        _seqGenerator.Setup(generator => generator.GetRecieptSequenceAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        var handler = new MarkDonationAsSucceededCommandHandler(_unitOfWork.Object, _timeProvider, _seqGenerator.Object);
 
         var result = await handler.Handle(
             new MarkDonationAsSucceededCommand(donation.Id),
@@ -94,7 +96,9 @@ public class DonationCommandHandlerTests
             .ReturnsAsync(donation);
         _campaigns.Setup(repository => repository.GetByIdAsync(campaign.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(campaign);
-        var handler = new MarkDonationAsSucceededCommandHandler(_unitOfWork.Object, _timeProvider);
+        _seqGenerator.Setup(generator => generator.GetRecieptSequenceAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        var handler = new MarkDonationAsSucceededCommandHandler(_unitOfWork.Object, _timeProvider, _seqGenerator.Object);
 
         var result = await handler.Handle(
             new MarkDonationAsSucceededCommand(donation.Id),

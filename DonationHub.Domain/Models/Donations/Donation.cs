@@ -55,18 +55,15 @@ namespace DonationHub.Domain.Models.Donations
            
             DonationStatus = status;
             CompletedAt = completedAt;
-            if (DonationStatus == DonationStatus.SUCCEEDED)
-                ReceiptNumber = GenerateReceiptNumber(DateTimeOffset.UtcNow);
+           
             return Result.Success();
         }
 
 
-        private string GenerateReceiptNumber(DateTimeOffset utcNow)
+        public void GenerateReceiptNumber(DateTimeOffset utcNow, long seq)
         {
+            ReceiptNumber =  $"DN-{utcNow.Year}-{seq:D6}";
             
-            long seq = 1; // TODO: Implement a sequence generator to ensure unique receipt numbers
-
-            return $"DN-{utcNow.Year}-{seq:D6}";
         }
     
 

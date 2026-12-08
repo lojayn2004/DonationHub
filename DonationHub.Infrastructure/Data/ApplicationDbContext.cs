@@ -18,7 +18,9 @@ namespace DonationHub.Infrastructure.Data
         {
             base.OnModelCreating(modelBuilder);
 
-           
+            modelBuilder.HasSequence<long>("receipt_seq", schema: "dbo").StartsAt(1).IncrementsBy(1);
+
+
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())

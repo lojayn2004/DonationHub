@@ -12,6 +12,7 @@ namespace DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucc
 {
     public class MarkDonationAsSucceededCommandHandler(IUnitOfWork _unitOfWork,
         TimeProvider _timeProvider,
+        ISequenceGenerator _seqGenerator,
         ICacheService? _cache = null) : IRequestHandler<MarkDonationAsSucceededCommand, Result>
     {
         public async Task<Result> Handle(MarkDonationAsSucceededCommand request, CancellationToken cancellationToken)
@@ -34,7 +35,10 @@ namespace DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucc
             var updateResult = donation.UpdateStatus(DonationStatus.SUCCEEDED, _timeProvider.GetUtcNow());
             if (!updateResult.IsSuccess)
                 return Result.Failure(updateResult.Error!);
-                
+            // generate receipt number
+            var receiptSequence = await _seqGenerator.GetRecieptSequenceAsync(cancellationToken);
+            donation.GenerateReceiptNumber(_timeProvider.GetUtcNow(), receiptSequence);
+
             // add the donation to the campaign and update the raised amount
             var addDonationResult = campaign.AddDonation(donation, _timeProvider.GetUtcNow());
             if (!addDonationResult.IsSuccess)

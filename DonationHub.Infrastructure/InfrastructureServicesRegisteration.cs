@@ -129,6 +129,7 @@ namespace DonationHub.Infrastructure
             services.AddScoped<IIdentityService, IdentityService>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IJwtUtils, JwtUtils>();
+            services.AddScoped<ISequenceGenerator, SequenceGenerator>();
             return services;
         }
     
