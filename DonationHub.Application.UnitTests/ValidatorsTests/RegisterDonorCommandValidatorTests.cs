@@ -16,6 +16,8 @@ namespace DonationHub.Application.UnitTests.Validators
         private static RegisterDonerCommand CreateValidCommand(string password) => new(
          "doner@example.com", password, "Test Doner", "testdoner", "en");
 
+
+
         [Fact]
         public void Password_WhenValid_ShouldNotHaveError()
         {

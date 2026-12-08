@@ -6,7 +6,6 @@ namespace DonationHub.Application.Common.Contracts
     {
         IGenericRepository<TEntity> GetRepository<TEntity>() where TEntity : class;
 
-
         Task<Result<int>> SavaChangesAsync(CancellationToken ct);
 
     }

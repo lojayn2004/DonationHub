@@ -92,8 +92,10 @@ namespace DonationHub.Domain.Models.Campaigns
             if (donation.CampaignId != Id)
                 return Result.Failure(DonationErrors.InValidState);
 
-            if (CampaignStatus != CampaignStatus.ACTIVE || utcNow >= EndDate)
-                return Result.Failure(DonationErrors.InValidState);
+            var completedAtGoal = CampaignStatus == CampaignStatus.COMPLETED &&
+                                  RaisedAmount.Amount >= GoalAmount.Amount;
+            if ((CampaignStatus != CampaignStatus.ACTIVE && !completedAtGoal) || utcNow >= EndDate)
+                return Result.Failure(CampaignErrors.NotActive);
 
             RaisedAmount += donation.Amount;
            
@@ -162,6 +164,9 @@ namespace DonationHub.Domain.Models.Campaigns
             return Result.Success();
         }
 
+        public bool IsActive(DateTimeOffset utcNow) {
+            return CampaignStatus == CampaignStatus.ACTIVE && utcNow < EndDate;
+        }
 
     }
 }

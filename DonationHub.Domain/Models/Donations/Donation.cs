@@ -28,16 +28,12 @@ namespace DonationHub.Domain.Models.Donations
         public static Result<Donation> Create(Guid campaignId,
                                      Guid donorUserId,
                                      Money donationAmount,
-                                     int minAmount,
-                                     int maxAmount,
+        decimal minAmount,
+        decimal maxAmount,
                                      DateTimeOffset utcNow)
         {
-           
-            if (donationAmount.Amount < 0)
+            if (donationAmount.Amount < minAmount || donationAmount.Amount > maxAmount)
                 return Result<Donation>.Failure(DonationErrors.AmountOutOfRange);
-            if(donationAmount.Amount < minAmount || donationAmount.Amount > maxAmount)
-                return Result<Donation>.Failure(DonationErrors.AmountOutOfRange);
-
 
 
             return Result<Donation>.Success(new Donation
@@ -55,10 +51,24 @@ namespace DonationHub.Domain.Models.Donations
         {
             if (DonationStatus != DonationStatus.PENDING)
                 return Result.Failure(DonationErrors.InValidState);
+
+           
             DonationStatus = status;
             CompletedAt = completedAt;
+            if (DonationStatus == DonationStatus.SUCCEEDED)
+                ReceiptNumber = GenerateReceiptNumber(DateTimeOffset.UtcNow);
             return Result.Success();
         }
+
+
+        private string GenerateReceiptNumber(DateTimeOffset utcNow)
+        {
+            
+            long seq = 1; // TODO: Implement a sequence generator to ensure unique receipt numbers
+
+            return $"DN-{utcNow.Year}-{seq:D6}";
+        }
+    
 
 
     }

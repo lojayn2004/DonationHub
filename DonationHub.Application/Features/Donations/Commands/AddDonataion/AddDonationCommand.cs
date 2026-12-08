@@ -1,6 +1,6 @@
-﻿using DonationHub.Domain.Models.Shared;
 using DonationHub.Domain.Results;
 using MediatR;
+using DonationHub.Application.Features.Donations.Common;
 
 namespace DonationHub.Application.Features.Donations.Commands.AddDonataion
 {
@@ -8,7 +8,5 @@ namespace DonationHub.Application.Features.Donations.Commands.AddDonataion
         Guid campaignId,
         Guid donorUserId,
         decimal donationAmount
-     ): IRequest<Result>
-    {
-    }
+     ): IRequest<Result<DonationListDto>>;
 }

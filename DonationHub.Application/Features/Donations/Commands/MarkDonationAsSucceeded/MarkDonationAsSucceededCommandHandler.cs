@@ -16,39 +16,42 @@ namespace DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucc
     {
         public async Task<Result> Handle(MarkDonationAsSucceededCommand request, CancellationToken cancellationToken)
         {
-            var dontaionsRepo = _unitOfWork.GetRepository<Donation>();
+            var donationsRepo = _unitOfWork.GetRepository<Donation>();
             var campaignsRepo = _unitOfWork.GetRepository<Campaign>();
 
-            var donation = await dontaionsRepo.GetByIdAsync(request.DonationId, cancellationToken);
-        
-            if(donation == null) 
+
+            // check if donation exists
+            var donation = await donationsRepo.GetByIdAsync(request.DonationId, cancellationToken);
+            if (donation == null)
                 return Result.Failure(DonationErrors.NotFound);
 
-            var updateResult =
-                donation.UpdateStatus(DonationStatus.SUCCEEDED, _timeProvider.GetUtcNow());
-
-            if(!updateResult.IsSuccess)
-                return Result.Failure(updateResult.Error);
-
+            // check if campaign exists
             var campaign = await campaignsRepo.GetByIdAsync(donation.CampaignId, cancellationToken);
             if (campaign == null)
                 return Result.Failure(CampaignErrors.NotFound);
 
-            var addDonationToCampaignResult = campaign.AddDonation(donation,
-                _timeProvider.GetUtcNow());
-
-            if (!addDonationToCampaignResult.IsSuccess)
-                return Result.Failure(addDonationToCampaignResult.Error);
+            // update the status to succeeded and set the completed at date
+            var updateResult = donation.UpdateStatus(DonationStatus.SUCCEEDED, _timeProvider.GetUtcNow());
+            if (!updateResult.IsSuccess)
+                return Result.Failure(updateResult.Error!);
+                
+            // add the donation to the campaign and update the raised amount
+            var addDonationResult = campaign.AddDonation(donation, _timeProvider.GetUtcNow());
+            if (!addDonationResult.IsSuccess)
+                return Result.Failure(addDonationResult.Error!);
 
             var saveResult = await _unitOfWork.SavaChangesAsync(cancellationToken);
             if (!saveResult.IsSuccess)
-                return Result.Failure(saveResult.Error);
+            {
+                return Result.Failure(saveResult.Error!);
 
+            }
             if (_cache != null)
                 await _cache.InvalidateAsync(CacheScopes.Campaigns, cancellationToken);
+
+
+
             return Result.Success();
-
-
         }
     }
 }

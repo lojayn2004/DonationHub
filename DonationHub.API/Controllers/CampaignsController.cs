@@ -15,6 +15,8 @@ using System.Security.Claims;
 using Asp.Versioning;
 using DonationHub.Shared.Localization;
 using Microsoft.Extensions.Localization;
+using DonationHub.API.Dtos.Donations;
+using DonationHub.Application.Features.Donations.Commands.AddDonataion;
 
 namespace DonationHub.API.Controllers
 {
@@ -83,6 +85,30 @@ namespace DonationHub.API.Controllers
             return Ok(result.Value);
         }
 
+
+
+        [HttpPost]
+        [Authorize(Policy = Policies.CanManageCampaigns)]
+        public async Task<IActionResult> Create(CreateCampaignDto request, CancellationToken ct)
+        {
+            var userId = new Guid(User.FindFirstValue(ClaimTypes.NameIdentifier));
+
+            var createCampaignCommand =
+                new CreateCampaignCommand(request.TitleAr, request.TitleEn, request.DescriptionAr, request.DescriptionEn,
+                request.GoalAmount, request.GoalCurrency, request.EndDate, request.CategoryId, userId);
+
+            var result = await _mediator.Send(createCampaignCommand, ct);
+
+            if (!result.IsSuccess)
+                return GetProblemResult(result.Error);
+
+            return Created($"/api/v1/campaign/{result.Value!.Id}", result.Value);
+
+
+
+        }
+
+
         [HttpPut("{id:guid}")]
         [Authorize(Policy = Policies.CanManageCampaigns)]
 
@@ -131,27 +157,24 @@ namespace DonationHub.API.Controllers
             return Ok();
         }
 
-        [HttpPost]
-        [Authorize(Policy = Policies.CanManageCampaigns)]
-        public async Task<IActionResult> Create(CreateCampaignDto request, CancellationToken ct)
+        
+
+        [HttpPost("{campaignId:guid}/donations")]
+        [Authorize(Roles = $"{Roles.Donor},{Roles.CampaignManager},{Roles.Admin}")]
+        public async Task<IActionResult> Create(
+            Guid campaignId,
+            [FromBody] CreateDonationRequest request,
+            CancellationToken cancellationToken)
         {
             var userId = new Guid(User.FindFirstValue(ClaimTypes.NameIdentifier));
-
-            var createCampaignCommand =
-                new CreateCampaignCommand(request.TitleAr, request.TitleEn, request.DescriptionAr, request.DescriptionEn,
-                request.GoalAmount, request.GoalCurrency, request.EndDate, request.CategoryId, userId);
-
-            var result = await _mediator.Send(createCampaignCommand, ct);
-
+            var result = await _mediator.Send(
+                new AddDonationCommand(campaignId, userId, request.Amount),
+                cancellationToken);
             if (!result.IsSuccess)
-                return GetProblemResult(result.Error);
+                return GetProblemResult(result.Error!);
 
-            return Created($"/api/v1/campaign/{result.Value!.Id}", result.Value);
-
-
-
+            return Created($"/api/v1/donations/{result.Value!.Id}", result.Value);
         }
-
 
       
 

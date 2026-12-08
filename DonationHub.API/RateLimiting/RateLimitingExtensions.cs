@@ -7,7 +7,6 @@ using DonationHub.Shared.Localization;
 using DonationHub.Shared.Options;
 using Microsoft.Extensions.Localization;
 
-// DANGERRRRRRRRRRRRRRRRRRRRRRRRRR
 namespace DonationHub.API.RateLimiting
 {
 
@@ -28,9 +27,11 @@ namespace DonationHub.API.RateLimiting
                 options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     CreateLimiter(GetClientIp(context), limits.GlobalRequestsPerMinute));
 
+                // Add a policy for the Auth endpoints
                 options.AddPolicy(RateLimitPolicies.Auth, context =>
                     CreateLimiter(GetClientIp(context), limits.AuthRequestsPerMinute));
 
+                // Add a policy for the Donations endpoints
                 options.AddPolicy(RateLimitPolicies.Donations, context =>
                 {
                     var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -40,6 +41,7 @@ namespace DonationHub.API.RateLimiting
                     return CreateLimiter(partitionKey, limits.DonationsRequestsPerMinute);
                 });
 
+                // handle rejected requests responses 
                 options.OnRejected = async (rejection, cancellationToken) =>
                 {
                     var context = rejection.HttpContext;
@@ -86,8 +88,8 @@ namespace DonationHub.API.RateLimiting
                 });
 
         private static string GetClientIp(HttpContext context) =>
-            context.Connection.RemoteIpAddress?.ToString() 
-            ?? throw new AccessViolationException("Unable to determine client IP address");
+               context.Connection.RemoteIpAddress?.ToString()
+               ?? throw new InvalidOperationException("Unable to determine client IP address.");
     }
 
 }

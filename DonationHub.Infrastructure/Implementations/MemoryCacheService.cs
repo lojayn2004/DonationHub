@@ -10,7 +10,7 @@ namespace DonationHub.Infrastructure.Implementations
 
         public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+          
             cache.TryGetValue(key, out T? value);
             return Task.FromResult(value);
         }
@@ -39,14 +39,14 @@ namespace DonationHub.Infrastructure.Implementations
 
         public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            
             cache.Remove(key);
             return Task.CompletedTask;
         }
 
         public Task<string> GetVersionAsync(string scope, CancellationToken cancellationToken = default)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            
             lock (_versionLock)
             {
                 if (!_versions.TryGetValue(scope, out var version))
@@ -60,7 +60,7 @@ namespace DonationHub.Infrastructure.Implementations
 
         public Task InvalidateAsync(string scope, CancellationToken cancellationToken = default)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            
             lock (_versionLock)
                 _versions[scope] = Guid.NewGuid().ToString("N");
             return Task.CompletedTask;

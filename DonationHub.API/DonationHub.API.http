@@ -1,6 +1,38 @@
 @DonationHub.API_HostAddress = http://localhost:5220
+@token = replace-with-access-token
+@campaignId = 00000000-0000-0000-0000-000000000001
+@donationId = 00000000-0000-0000-0000-000000000002
 
-GET {{DonationHub.API_HostAddress}}/weatherforecast/
+### Create a donation (Donor, Campaign Manager, or Admin)
+POST {{DonationHub.API_HostAddress}}/api/v1/campaigns/{{campaignId}}/donations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "amount": 25.00
+}
+
+### List my donations
+GET {{DonationHub.API_HostAddress}}/api/v1/donations/mine?page=1&pageSize=20
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ###
+
+### Get a donation by ID (owner or Admin)
+GET {{DonationHub.API_HostAddress}}/api/v1/donations/{{donationId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### List donations (Admin; optional status, campaignId, donorId, from, to filters)
+GET {{DonationHub.API_HostAddress}}/api/v1/admin/donations?page=1&pageSize=20&status=PENDING&campaignId={{campaignId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Simulate successful payment (temporary Admin endpoint)
+POST {{DonationHub.API_HostAddress}}/api/v1/admin/donations/{{donationId}}/mark-succeeded
+Authorization: Bearer {{token}}

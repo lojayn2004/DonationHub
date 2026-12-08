@@ -22,6 +22,7 @@ namespace DonationHub.Application.Features.Donations.Specifications
             {
                 Id = donation.Id,
                 CampaignId = donation.CampaignId,
+                CampaignTitle = donation.Campaign.TitleEn,
                 DonorUserId = donation.DonorUserId,
                 Amount = donation.Amount.Amount,
                 Status = donation.DonationStatus,

@@ -22,7 +22,6 @@ namespace DonationHub.API.Controllers
     {
 
         [HttpPost]
-        // Todo: does it need policyyy ???
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create(CreateCategoryRequest request,
             CancellationToken ct)

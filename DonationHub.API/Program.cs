@@ -33,13 +33,15 @@ builder.Services.AddControllers()
 
 // =============================================== CONFIGURATIONS FROM appsettings.json ===============================================
 builder.Services.AddOptionsConfiguration(builder.Configuration);
+
+// =============================================== RATE LIMITING ===============================================
 builder.Services.AddDonationHubRateLimiting(builder.Configuration);
 
 
-// =============================================== INFRASTRUCTURE SERVICES ===============================================
+// =============================================== INFRASTRUCTURE AND APPLICATION SERVICES ===============================================
 builder.Services.AddApplicationServices()
     .AddInfrastructureServices(builder.Configuration, 
-    builder.Environment);
+                               builder.Environment);
 
 
 // =============================================== API VERSIONING ===============================================

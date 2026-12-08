@@ -1,12 +1,12 @@
 ﻿
 using DonationHub.Application.Common.Contracts;
 using DonationHub.Application.Common.Dtos;
+using DonationHub.Application.Common.Helpers;
 using DonationHub.Application.Features.Campaigns.Common;
 using DonationHub.Application.Features.Campaigns.Specifications;
 using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Results;
 using MediatR;
-using DonationHub.Application.Common.Helpers;
 
 namespace DonationHub.Application.Features.Campaigns.Queries.GetMyCampaigns
 {
@@ -14,7 +14,9 @@ namespace DonationHub.Application.Features.Campaigns.Queries.GetMyCampaigns
         IQuery<Campaign, MainInfoCampginDto> query,
         ICurrentUser currentUser,
         ICurrentLanguage currentLanguage,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider
+       
+        )
         : IRequestHandler<GetMyCampaignsQuery, Result<PagedList<MainInfoCampginDto>>>
     {
         public async Task<Result<PagedList<MainInfoCampginDto>>> Handle(

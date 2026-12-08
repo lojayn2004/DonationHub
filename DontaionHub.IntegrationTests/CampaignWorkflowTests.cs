@@ -41,6 +41,82 @@ public class CampaignWorkflowTests
     }
 
     [Fact]
+    public void Admin_CreatesDonationAndMarksItSucceeded_UpdatesCampaignAndDonation()
+    {
+        var token = LoginAsAdmin();
+        var categoryId = CreateCategory(token);
+        const decimal donationAmount = 100m;
+        var campaignId = CreateCampaign(token, categoryId, donationAmount);
+        var donationId = (string)Given()
+            .Header("Authorization", $"Bearer {token}")
+            .ContentType("application/json")
+            .Body(new { amount = donationAmount })
+            .When()
+            .Post($"{_factory.BaseUrl}/api/v1/campaign/{campaignId}/donations")
+            .Then()
+            .StatusCode(201)
+            .Extract().Body("$.id");
+
+        var pendingStatus = (string)Given()
+            .Header("Authorization", $"Bearer {token}")
+            .When()
+            .Get($"{_factory.BaseUrl}/api/v1/donations/{donationId}")
+            .Then()
+            .StatusCode(200)
+            .Extract().Body("$.status");
+        Assert.Equal("PENDING", pendingStatus);
+        var donationAmountReturned = Convert.ToDecimal(Given()
+            .Header("Authorization", $"Bearer {token}")
+            .When()
+            .Get($"{_factory.BaseUrl}/api/v1/donations/{donationId}")
+            .Then()
+            .StatusCode(200)
+            .Extract().Body("$.amount"));
+        Assert.Equal(donationAmount, donationAmountReturned);
+
+        Given()
+            .Header("Authorization", $"Bearer {token}")
+            .When()
+            .Post($"{_factory.BaseUrl}/api/v1/admin/donations/{donationId}/mark-succeeded")
+            .Then()
+            .StatusCode(200);
+
+        var succeededStatus = (string)Given()
+            .Header("Authorization", $"Bearer {token}")
+            .When()
+            .Get($"{_factory.BaseUrl}/api/v1/donations/{donationId}")
+            .Then()
+            .StatusCode(200)
+            .Extract().Body("$.status");
+        Assert.Equal("SUCCEEDED", succeededStatus);
+
+        var completedAt = Given()
+            .Header("Authorization", $"Bearer {token}")
+            .When()
+            .Get($"{_factory.BaseUrl}/api/v1/donations/{donationId}")
+            .Then()
+            .StatusCode(200)
+            .Extract().Body("$.completedAt");
+        Assert.NotNull(completedAt);
+
+        var raisedAmount = Convert.ToDecimal(Given()
+            .When()
+            .Get($"{_factory.BaseUrl}/api/v1/campaign/{campaignId}")
+            .Then()
+            .StatusCode(200)
+            .Extract().Body("$.raisedAmount"));
+        var campaignStatus = (string)Given()
+            .When()
+            .Get($"{_factory.BaseUrl}/api/v1/campaign/{campaignId}")
+            .Then()
+            .StatusCode(200)
+            .Extract().Body("$.status");
+
+        Assert.Equal(donationAmount, raisedAmount);
+        Assert.Equal("COMPLETED", campaignStatus);
+    }
+
+    [Fact]
     public void Admin_UpdatingCampaignWithStaleRowVersion_ReturnsConflict()
     {
         var token = LoginAsAdmin();
@@ -169,7 +245,7 @@ public class CampaignWorkflowTests
         return Guid.Parse(categoryId);
     }
 
-    private Guid CreateCampaign(string token, Guid categoryId)
+    private Guid CreateCampaign(string token, Guid categoryId, decimal goalAmount = 1000)
     {
         var campaignId = (string)Given()
             .Header("Authorization", $"Bearer {token}")
@@ -181,7 +257,7 @@ public class CampaignWorkflowTests
                 descriptionAr = "وصف حملة اختبار التكامل",
                 descriptionEn = "Integration test campaign description",
                 goalCurrency = "USD",
-                goalAmount = 1000,
+                goalAmount,
                 endDate = DateTimeOffset.UtcNow.AddDays(30),
                 categoryId
             })

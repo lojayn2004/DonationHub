@@ -40,11 +40,11 @@ namespace DonationHub.Application.Common.Contracts
         // TODO:  I FEEL i may enhance to put this in a separate class to handle paging and sorting
         protected void ApplyPaging(int pageNumber, int pageSize)
         {
+            Page = Math.Max(1, pageNumber);
             if(pageSize <= 0)
                 pageSize = 20;
-            pageSize = Math.Min(pageSize, 50);
+            PageSize = Math.Min(pageSize, 50);
 
-            
             Skip = (int)Math.Min((long)(Page - 1) * PageSize, int.MaxValue);
             Take = PageSize;
             IsPagingEnabled = true;

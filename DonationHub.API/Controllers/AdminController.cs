@@ -2,6 +2,7 @@
 using DonationHub.API.Dtos.Auth;
 using DonationHub.API.Dtos.Donations;
 using DonationHub.Application.Features.Auth.Commands.CreateStaff;
+using DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucceeded;
 using DonationHub.Application.Features.Donations.Queries.GetAllDonations;
 using DonationHub.Shared.Localization;
 using MediatR;
@@ -31,6 +32,16 @@ namespace DonationHub.API.Controllers
             if (!result.IsSuccess)
                 return GetProblemResult(result.Error!);
             return Ok(result.Value);
+        }
+
+        [HttpPost("donations/{id:guid}/mark-succeeded")]
+        public async Task<IActionResult> MarkDonationAsSucceeded(Guid id, CancellationToken ct)
+        {
+            var result = await _mediator.Send(new MarkDonationAsSucceededCommand(id), ct);
+            if (!result.IsSuccess)
+                return GetProblemResult(result.Error!);
+
+            return Ok();
         }
 
         [HttpPost("staff")]

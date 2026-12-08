@@ -13,7 +13,7 @@ namespace DonationHub.Domain.Results.Errors
 
 
         public static readonly Error InValidState =
-          new Error("Donation.InValidState", "Donation already in a final state", ErrorType.Conflict);
+          new Error("Donation.InvalidState", "Donation already in a final state", ErrorType.Conflict);
 
     }
 }

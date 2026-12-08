@@ -7,6 +7,7 @@ namespace DonationHub.Application.Features.Donations.Common
     {
         public Guid Id { get; set; }
         public Guid CampaignId { get; set; }
+        public string CampaignTitle { get; set; } = string.Empty;
         public Guid DonorUserId { get; set; }
         public decimal Amount { get; set; }
         [JsonConverter(typeof(JsonStringEnumConverter))]

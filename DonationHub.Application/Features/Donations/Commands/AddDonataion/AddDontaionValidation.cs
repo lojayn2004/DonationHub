@@ -14,8 +14,6 @@ namespace DonationHub.Application.Features.Donations.Commands.AddDonataion
             RuleFor(x => x.donorUserId)
                 .NotEmpty().WithMessage(_ => localizer["Validation.Required"].Value);
 
-            RuleFor(x => x.donationAmount)
-                .GreaterThan(0).WithMessage(_ => localizer["Donation.AmountMustBePositive"].Value);
         }
     }
 }

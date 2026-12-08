@@ -16,10 +16,11 @@ namespace DonationHub.Application.Features.Campaigns.Queries.GetCampaignById
         ICurrentLanguage _curLanguage,
         TimeProvider _timeProvider,
         ICacheService? _cache = null,
-        IOptions<CacheOptions>? _cacheOptions = null): IRequestHandler<GetCampaignById, Result<CampaignDto>>
+        IOptions<CacheOptions>? _cacheOptions = null) : IRequestHandler<GetCampaignById, Result<CampaignDto>>
     {
         public async Task<Result<CampaignDto>> Handle(GetCampaignById request, CancellationToken cancellationToken)
         {
+            // if cache is not available, get the campaign directly from the database
             if (_cache == null)
             {
                 var directDto = await _query.GetByIdAsync(request.id,
@@ -28,6 +29,8 @@ namespace DonationHub.Application.Features.Campaigns.Queries.GetCampaignById
                     return Result<CampaignDto>.Failure(CampaignErrors.NotFound);
                 return Result<CampaignDto>.Success(directDto.ToLanguageResult(request.isAdmin, _curLanguage.IsArabic));
             }
+
+            // if cache is available, get the campaign from the cache
 
             var version = await _cache.GetVersionAsync(CacheScopes.Campaigns, cancellationToken);
 
@@ -39,17 +42,31 @@ namespace DonationHub.Application.Features.Campaigns.Queries.GetCampaignById
                 TimeSpan.FromMinutes(options.CampaignDetailAbsoluteMinutes),
                 TimeSpan.FromMinutes(options.CampaignDetailSlidingMinutes));
 
-            var campaignDto = await _cache.GetOrCreateAsync(key, async ct =>
-            {
-                var dto = await _query.GetByIdAsync(request.id,
-                    new CampaignWithCategorySpecification(_timeProvider), ct);
-                return dto?.ToLanguageResult(request.isAdmin, _curLanguage.IsArabic);
-            }, cachingOptions, cancellationToken);
+            var campaignDto = await _cache.GetOrCreateAsync(key,
+                                                GetIfNotFoundFactory(request.id, request.isAdmin), 
+                                                cachingOptions, 
+                                                cancellationToken);
 
             if (campaignDto == null)
                 return Result<CampaignDto>.Failure(CampaignErrors.NotFound);
 
             return Result<CampaignDto>.Success(campaignDto);
         }
+
+        private Func<CancellationToken, Task<CampaignDto?>> GetIfNotFoundFactory(Guid Id, bool isAdmin)
+        {
+            return async ct =>
+            {
+                var dto = await _query.GetByIdAsync(
+                    Id,
+                    new CampaignWithCategorySpecification(_timeProvider),
+                    ct);
+
+                return dto?.ToLanguageResult(isAdmin, _curLanguage.IsArabic);
+            };
+        }
+
+
     }
+
 }

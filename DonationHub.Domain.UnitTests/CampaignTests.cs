@@ -242,14 +242,12 @@ namespace DonationHub.Domain.UnitTests
             donation.UpdateStatus(DonationStatus.SUCCEEDED);
 
             // Act
-            campaign.AddDonation(donation, TimeProvider.GetUtcNow());
+            var result = campaign.AddDonation(donation, TimeProvider.GetUtcNow());
 
             // Assert 
-
+            result.IsSuccess.Should().BeTrue();
+            campaign.RaisedAmount.Amount.Should().Be(campaign.GoalAmount.Amount);
             campaign.CampaignStatus.Should().Be(CampaignStatus.COMPLETED);
-
-
-
         }
 
         [Fact]
