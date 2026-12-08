@@ -7,16 +7,22 @@ using DonationHub.Application.Features.Categories.Commands.UpdateCategory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MediatR;
+using Asp.Versioning;
+using DonationHub.Shared.Localization;
+using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.Controllers
 {
     [ApiController]
-    [Route("api/v1/categories")]
-    public class CategoryController(ISender _mediator) : APIBaseController
+    [ApiVersion(1.0)]
+    [Route("api/v{version:apiVersion}/categories")]
+    public class CategoryController(
+        ISender _mediator,
+        IStringLocalizer<SharedResources> localizer) : APIBaseController(localizer)
     {
 
         [HttpPost]
-        [Authorize(Roles ="Admin")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create(CreateCategoryRequest request,
             CancellationToken ct)
         {
@@ -69,7 +75,7 @@ namespace DonationHub.API.Controllers
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> Get(Guid id, CancellationToken ct)
         {
-            var query = new GetCategoryByIdQuery(id, base.IsAdmin);
+            var query = new GetCategoryByIdQuery(id, base.IsAdminOrCampaignManager);
 
             var result = await _mediator.Send(query, ct);
             if (!result.IsSuccess)
@@ -83,7 +89,7 @@ namespace DonationHub.API.Controllers
         [HttpGet]
         public async Task<IActionResult> Get(CancellationToken ct)
         {
-            var query = new GetCategoriesQuery(base.IsAdmin);
+            var query = new GetCategoriesQuery(base.IsAdminOrCampaignManager);
 
             var result = await _mediator.Send(query, ct);
             if (!result.IsSuccess)

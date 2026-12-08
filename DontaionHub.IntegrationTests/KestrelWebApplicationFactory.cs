@@ -36,8 +36,29 @@ namespace DontaionHub.IntegrationTests
             builder.UseSetting("JwtOptions:RefreshTokenExpiryDays", "7");
             builder.UseSetting("JwtOptions:Audience", "DontaionHubUsers");
 
+            
+            // Rate limiting
+            builder.UseSetting("RateLimitOptions:GlobalRequestsPerMinute", "100");
+            builder.UseSetting("RateLimitOptions:AuthRequestsPerMinute", "10");
+            builder.UseSetting("RateLimitOptions:DonationsRequestsPerMinute", "20");
 
-           
+            // CORS
+            builder.UseSetting("CorsOptions:AllowedOrigins:0", "http://localhost:3000");
+
+            // Cache
+            builder.UseSetting("Cache:CategoriesAbsoluteMinutes", "60");
+            builder.UseSetting("Cache:CategoriesSlidingMinutes", "15");
+            builder.UseSetting("Cache:CampaignListAbsoluteMinutes", "10");
+            builder.UseSetting("Cache:CampaignListSlidingMinutes", "2");
+            builder.UseSetting("Cache:CampaignDetailAbsoluteMinutes", "30");
+            builder.UseSetting("Cache:CampaignDetailSlidingMinutes", "10");
+            builder.UseSetting("Cache:SuccessStoriesAbsoluteMinutes", "10");
+            builder.UseSetting("Cache:SuccessStoriesSlidingMinutes", "2");
+
+            // Redis
+            builder.UseSetting("Redis:Configuration", "localhost:6379");
+
+
 
             builder.ConfigureServices(services =>
             {
@@ -48,7 +69,7 @@ namespace DontaionHub.IntegrationTests
 
                 services.AddDbContext<ApplicationDbContext>(o => o
                    .UseSqlServer(connectionString ?? 
-                   "Server=.;Database=DonationHubTestDb_v2;Trusted_Connection=True;TrustServerCertificate=True")
+                   "Server=.;Database=DonationHubTestDb_v5;Trusted_Connection=True;TrustServerCertificate=True")
                    .AddInterceptors(new SoftDeleteInterceptor()));
             });
         }

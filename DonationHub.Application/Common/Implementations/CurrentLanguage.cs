@@ -1,5 +1,4 @@
-﻿
-using DonationHub.Application.Common.Contracts;
+﻿using DonationHub.Application.Common.Contracts;
 using System.Globalization;
 
 namespace DonationHub.Application.Common.Implementations

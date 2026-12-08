@@ -1,16 +1,21 @@
 ﻿using DonationHub.Application.Common.Dtos;
+using DonationHub.Shared.Localization;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.Extensions.Localization;
 
 namespace DonationHub.API.Middleware
 {
     public class GlobalExceptionHandler : IExceptionHandler
     {
         private readonly ILogger<GlobalExceptionHandler> _logger;
+        private readonly IStringLocalizer<SharedResources> _localizer;
 
         public GlobalExceptionHandler(
-           ILogger<GlobalExceptionHandler> logger)
+           ILogger<GlobalExceptionHandler> logger,
+           IStringLocalizer<SharedResources> localizer)
         {
             _logger = logger;
+            _localizer = localizer;
         }
 
         public async ValueTask<bool> TryHandleAsync(HttpContext context,
@@ -24,7 +29,7 @@ namespace DonationHub.API.Middleware
             var problemDetails = new ProblemDetailsDto
             {
                 Status = StatusCodes.Status500InternalServerError,
-                Title = "An unexpected error occurred",
+                Title = _localizer["Common.UnexpectedError"],
                 TraceId = context.TraceIdentifier,
                 Code = "Server Error",
                 Type = $"https://httpstatuses.io/500"

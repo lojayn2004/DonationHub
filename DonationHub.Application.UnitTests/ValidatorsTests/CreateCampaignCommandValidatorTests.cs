@@ -1,12 +1,15 @@
 ﻿using DonationHub.Application.Features.Campaigns.Commands.CreateCampaign;
 using FluentValidation.TestHelper;
 using Microsoft.Extensions.Time.Testing;
+using DonationHub.Application.UnitTests.TestSupport;
+using DonationHub.Shared.Localization;
 
 namespace DonationHub.Application.UnitTests.Validators
 {
     public class CreateCampaignCommandValidatorTests
     {
-        private readonly CreateCampaignCommandValidator _validator = new();
+        private readonly CreateCampaignCommandValidator _validator =
+            new(TestStringLocalizerFactory.Create<SharedResources>());
 
         private readonly FakeTimeProvider _time =
            new(new DateTimeOffset(2026, 11, 17, 0, 0, 0, TimeSpan.Zero));

@@ -1,5 +1,4 @@
 ﻿
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace DonationHub.Domain.Models.RefreshToken
 {
@@ -20,10 +19,6 @@ namespace DonationHub.Domain.Models.RefreshToken
         public DateTimeOffset? RevokedOn { get; private set; }
 
         public Guid? ReplacedByTokenId { get; private set; }
-
-      //  public bool IsExpired => DateTimeOffset.UtcNow >= ExpiresAt;
-
-        //public bool IsActive => RevokedOn == null && !IsExpired;
 
         public static RefreshToken Create(string token, 
             string tokenHash, DateTimeOffset 

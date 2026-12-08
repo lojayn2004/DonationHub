@@ -22,6 +22,8 @@ namespace DonationHub.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("receipt_seq", "dbo");
+
             modelBuilder.Entity("DonationHub.Domain.Models.Campaigns.Campaign", b =>
                 {
                     b.Property<Guid>("Id")

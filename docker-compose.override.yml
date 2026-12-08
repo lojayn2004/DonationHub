@@ -1,0 +1,6 @@
+services:
+  redis: 
+    container_name: dh_distributed_cache
+    restart: always
+    ports: 
+       - "6379:6379"

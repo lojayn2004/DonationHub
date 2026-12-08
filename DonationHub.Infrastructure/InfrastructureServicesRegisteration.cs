@@ -8,6 +8,7 @@ using DonationHub.Infrastructure.Data.Seeding.Roles;
 using DonationHub.Infrastructure.Data.Seeding.Users;
 using DonationHub.Infrastructure.Implementations;
 using DonationHub.Shared.Options;
+using DonationHub.Shared.Localization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -15,8 +16,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using DonationHub.Infrastructure.Helpers;
+
 
 namespace DonationHub.Infrastructure
 {
@@ -25,6 +29,11 @@ namespace DonationHub.Infrastructure
         public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, 
             IConfiguration configuration, IHostEnvironment environment)
         {
+            var redisConfiguration = configuration["Redis:Configuration"] ?? "localhost:6379";
+            services.AddStackExchangeRedisCache(options =>
+                options.Configuration = redisConfiguration);
+          
+            services.AddSingleton<ICacheService, DistributedCacheService>();
 
             if (!environment.IsEnvironment("Testing"))
             {
@@ -50,8 +59,7 @@ namespace DonationHub.Infrastructure
                .AddRoles<IdentityRole<Guid>>()
         
                .AddEntityFrameworkStores<ApplicationDbContext>();
-
-
+           
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
@@ -60,21 +68,11 @@ namespace DonationHub.Infrastructure
                         .GetSection("JwtOptions")
                         .Get<JwtOptions>() ?? throw new InvalidOperationException("JWT options not configured");
 
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateIssuer = true,
-                        ValidIssuer = jwtOptions.Issuer,
+                    options.TokenValidationParameters = TokenValidationHelper.GetTokenValidationParameters(jwtOptions);
 
-                        ValidateAudience = true,
-                        ValidAudience = jwtOptions.Audience,
 
-                        ValidateLifetime = true,
-                        ClockSkew = TimeSpan.Zero,
 
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(
-                            Encoding.UTF8.GetBytes(jwtOptions.SecretKey))
-                    };
+                    // TODO: Refactor this to use method in extendsion class to reduce code lengthh here
 
                     options.Events = new JwtBearerEvents
                     {
@@ -84,9 +82,11 @@ namespace DonationHub.Infrastructure
                             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                             context.Response.ContentType = "application/problem+json";
 
+                            var localizer = context.HttpContext.RequestServices
+                                .GetRequiredService<IStringLocalizer<SharedResources>>();
                             var problemDetails = new
                             {
-                                Title = AuthErrors.InValidCredentials.Message,
+                                Title = localizer[AuthErrors.InValidCredentials.Code].Value,
                                 Code = AuthErrors.InValidCredentials.Code,
                                 Status = StatusCodes.Status401Unauthorized,
                                 Type = $"https://httpstatuses.io/401"
@@ -99,10 +99,12 @@ namespace DonationHub.Infrastructure
                             context.Response.StatusCode = StatusCodes.Status403Forbidden;
                             context.Response.ContentType = "application/problem+json";
 
+                            var localizer = context.HttpContext.RequestServices
+                                .GetRequiredService<IStringLocalizer<SharedResources>>();
                             var problemDetails = new 
                             {
                                 Status = StatusCodes.Status403Forbidden,
-                                Title = AuthErrors.UnAuthorized.Message,
+                                Title = localizer[AuthErrors.UnAuthorized.Code].Value,
 
                                 Code = AuthErrors.UnAuthorized.Code,
                                 Type = $"https://httpstatuses.io/403"
@@ -115,16 +117,19 @@ namespace DonationHub.Infrastructure
                 });
 
 
-            services.AddAuthorization();
+            // =============================== REGISTER SEEDERS ===============================
             services.AddScoped<IDataSeeder, CategoriesSeeder>();
             services.AddScoped<IDataSeeder, RolesSeeder>();
             services.AddScoped<IDataSeeder, UsersSeeder>();
-            
+
+
+            // =============================== REGISTER SERVICE ===============================
             services.AddScoped(typeof(IQuery<,>), typeof(Query<,>));
             services.AddScoped(typeof(IConcurrencyHandler<>), typeof(ConcurrentHandler<>));
             services.AddScoped<IIdentityService, IdentityService>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IJwtUtils, JwtUtils>();
+            services.AddScoped<ISequenceGenerator, SequenceGenerator>();
             return services;
         }
     
@@ -137,7 +142,7 @@ namespace DonationHub.Infrastructure
             var seeders = scope.ServiceProvider.GetServices<IDataSeeder>();
             foreach(var seeder in seeders)
             {
-                Console.WriteLine($"Seeding data using {seeder.GetType().Name}...");
+                
                 await seeder.SeedAllAsync(ct);
             }
         }

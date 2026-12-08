@@ -1,4 +1,5 @@
 ﻿using DonationHub.Application.Common.Contracts;
+using DonationHub.Application.Common.Helpers;
 using DonationHub.Application.Features.Campaigns.Common;
 using DonationHub.Application.Features.Campaigns.Specifications;
 using DonationHub.Domain.Models.Campaigns;
@@ -10,8 +11,10 @@ using MediatR;
 
 namespace DonationHub.Application.Features.Campaigns.Commands.CreateCampaign
 {
-    public class CreateCampaignCommandHandler(IUnitOfWork _unitOfWork, 
-        TimeProvider _timeProvider, IQuery<Campaign, CampaignDto> _query): IRequestHandler<CreateCampaignCommand, Result<CampaignDto>>
+    public class CreateCampaignCommandHandler(IUnitOfWork _unitOfWork,
+        TimeProvider _timeProvider,
+        IQuery<Campaign, CampaignDto> _query,
+        ICacheService? _cache): IRequestHandler<CreateCampaignCommand, Result<CampaignDto>>
     {
         public async Task<Result<CampaignDto>> Handle(CreateCampaignCommand request, 
             CancellationToken cancellationToken)
@@ -34,6 +37,10 @@ namespace DonationHub.Application.Features.Campaigns.Commands.CreateCampaign
 
             campaignsRepo.Add(campaignResult.Value);
             await _unitOfWork.SavaChangesAsync(cancellationToken);
+
+            // Invalidate the cache for campaigns after creating a new campaign
+            if(_cache != null)
+                await _cache.InvalidateAsync(CacheScopes.Campaigns, cancellationToken);
 
             
             var campaignDto = await _query.GetByIdAsync(campaignResult.Value.Id,

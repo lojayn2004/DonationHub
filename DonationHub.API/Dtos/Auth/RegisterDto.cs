@@ -12,7 +12,7 @@ namespace DonationHub.API.Dtos.Auth
 
         public string UserName { get; set; } = default!;
 
-        [RegularExpression("^(en|ar)$", ErrorMessage = "Preferred language must be 'en' or 'ar'.")]
+        [RegularExpression("^(en|ar)$", ErrorMessage = "Auth.PreferredLanguageInvalid")]
         public string? PreferredLanguage { get; set; } = "en";
 
     }
