@@ -4,3 +4,13 @@ services:
     restart: always
     ports: 
        - "6379:6379"
+  seq:
+    container_name: dh_seq
+    environment:
+      - ACCEPT_EULA=Y
+      -  SEQ_FIRSTRUN_ADMINPASSWORD=pass
+    ports:
+      - "8081:80"    # Seq Dashboard Web UI (View logs here)
+      - "5344:5341"  # Seq Log Ingestion Port
+    # volumes:
+    #   - seq_data:/data

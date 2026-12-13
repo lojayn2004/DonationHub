@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using DonationHub.API;
 using DonationHub.API.Authorization;
 using DonationHub.API.Extensions;
@@ -6,15 +7,14 @@ using DonationHub.API.Middleware;
 using DonationHub.API.RateLimiting;
 using DonationHub.Application;
 using DonationHub.Application.Common.Contracts;
+using DonationHub.Application.Features.Campaigns;
 using DonationHub.Shared.Localization;
 using DonationHub.Shared.Options;
-using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
-
 using Scalar.AspNetCore;
-using DonationHub.Application.Features.Campaigns;
+using Serilog;
 
 // TODO: REFACTOR THIS TO INCLDUE EXTENSION METHODS BECAUSE THE FILE IS TO BIG
 
@@ -30,6 +30,11 @@ builder.Services.AddControllers()
         options.DataAnnotationLocalizerProvider = 
         (_, factory) => factory.Create(typeof(SharedResources));
     });
+
+
+// =============================================== Add Serilog ===================================================
+builder.Services.AddSerilog((services, config) => config
+    .ReadFrom.Configuration(builder.Configuration));
 
 // =============================================== CONFIGURATIONS FROM appsettings.json ===============================================
 builder.Services.AddOptionsConfiguration(builder.Configuration);
@@ -177,6 +182,23 @@ app.UseRequestLocalization(options =>
 app.UseExceptionHandler();
 
 app.UseRouting();
+
+app.UseSerilogRequestLogging(opts =>
+{
+    opts.MessageTemplate =
+        "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
+
+    opts.EnrichDiagnosticContext = (diag, http) =>
+    {
+        diag.Set("TraceId", http.TraceIdentifier);
+        diag.Set("UserId", http.User.Identity?.IsAuthenticated == true
+            ? http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            : null);
+    };
+});
+
+
+
 app.UseCors("AllowFrontendApp");
 
 //app.UseHttpsRedirection();

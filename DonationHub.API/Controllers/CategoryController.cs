@@ -18,7 +18,7 @@ namespace DonationHub.API.Controllers
     [Route("api/v{version:apiVersion}/categories")]
     public class CategoryController(
         ISender _mediator,
-        IStringLocalizer<SharedResources> localizer) : APIBaseController(localizer)
+        IStringLocalizer<SharedResources> localizer, ILogger<CategoryController> _logger) : APIBaseController(localizer)
     {
 
         [HttpPost]
@@ -89,6 +89,7 @@ namespace DonationHub.API.Controllers
         [HttpGet]
         public async Task<IActionResult> Get(CancellationToken ct)
         {
+            _logger.LogInformation("New request recieved");
             var query = new GetCategoriesQuery(base.IsAdminOrCampaignManager);
 
             var result = await _mediator.Send(query, ct);
