@@ -20,6 +20,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using DonationHub.Infrastructure.Helpers;
+using Hangfire;
 
 
 namespace DonationHub.Infrastructure
@@ -130,6 +131,15 @@ namespace DonationHub.Infrastructure
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IJwtUtils, JwtUtils>();
             services.AddScoped<ISequenceGenerator, SequenceGenerator>();
+
+            services.AddHangfire(c => c.UseSqlServerStorage(configuration.GetConnectionString("DefaultConnection")));
+            services.AddHangfireServer();
+
+
+            //services.AddScoped<IBackgroundJobService, HangfireJobService>();
+            //services.AddTransient<SendWelcomeEmailJob>(); // register your jobs
+
+
             return services;
         }
     

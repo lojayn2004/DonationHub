@@ -1,5 +1,4 @@
-﻿
-using DonationHub.Shared.Options;
+﻿using DonationHub.Shared.Options;
 
 namespace DonationHub.API.Extensions
 {
@@ -37,6 +36,11 @@ namespace DonationHub.API.Extensions
                 .BindConfiguration(CacheOptions.SectionName)
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
+
+            services.AddOptions<HangfireDashboardOptions>()
+                    .BindConfiguration(HangfireDashboardOptions.SectionName)
+                    .ValidateDataAnnotations()
+                    .ValidateOnStart();  
             return services;
         }
     }

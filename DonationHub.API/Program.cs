@@ -1,5 +1,4 @@
 using Asp.Versioning;
-using DonationHub.API;
 using DonationHub.API.Authorization;
 using DonationHub.API.Extensions;
 using DonationHub.API.Factories;
@@ -10,11 +9,17 @@ using DonationHub.Application.Common.Contracts;
 using DonationHub.Application.Features.Campaigns;
 using DonationHub.Shared.Localization;
 using DonationHub.Shared.Options;
+using Hangfire;
+using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using Serilog;
+using Hangfire.Dashboard.BasicAuthorization;
+
+
 
 // TODO: REFACTOR THIS TO INCLDUE EXTENSION METHODS BECAUSE THE FILE IS TO BIG
 
@@ -134,6 +139,28 @@ builder.Services.AddAuthorization(options =>
 
 
 var app = builder.Build();
+var dashboardOpts = app.Services.GetRequiredService<IOptions<HangfireDashboardOptions>>().Value;
+
+var dashboardOptions = new DashboardOptions
+{
+    Authorization = new[]
+    {
+        new Hangfire.Dashboard.BasicAuthorization.BasicAuthAuthorizationFilter(new Hangfire.Dashboard.BasicAuthorization.BasicAuthAuthorizationFilterOptions
+        {
+            RequireSsl = false, 
+            Users = new[]
+            {
+                new Hangfire.Dashboard.BasicAuthorization.BasicAuthAuthorizationUser
+                {
+                    Login = dashboardOpts.Username,
+                    PasswordClear = dashboardOpts.Password
+                }
+            }
+        })
+    }
+};
+
+app.UseHangfireDashboard("/hangfire", dashboardOptions);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -177,6 +204,8 @@ app.UseRequestLocalization(options =>
     //    - SEO , Caching  , Debugging 
     options.ApplyCurrentCultureToResponseHeaders = true;
 });
+
+
 
 
 app.UseExceptionHandler();
