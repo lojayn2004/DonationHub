@@ -40,7 +40,12 @@ namespace DonationHub.API.Extensions
             services.AddOptions<HangfireDashboardOptions>()
                     .BindConfiguration(HangfireDashboardOptions.SectionName)
                     .ValidateDataAnnotations()
-                    .ValidateOnStart();  
+                    .ValidateOnStart();
+
+            services.AddOptions<FileStorageOptions>()
+                  .BindConfiguration(FileStorageOptions.SectionName)
+                  .ValidateDataAnnotations()
+                  .ValidateOnStart();
             return services;
         }
     }

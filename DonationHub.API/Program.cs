@@ -2,6 +2,7 @@ using Asp.Versioning;
 using DonationHub.API.Authorization;
 using DonationHub.API.Extensions;
 using DonationHub.API.Factories;
+using DonationHub.API.HealthChecks;
 using DonationHub.API.Middleware;
 using DonationHub.API.RateLimiting;
 using DonationHub.Application;
@@ -10,18 +11,13 @@ using DonationHub.Application.Features.Campaigns;
 using DonationHub.Shared.Localization;
 using DonationHub.Shared.Options;
 using Hangfire;
-using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using Serilog;
-using Hangfire.Dashboard.BasicAuthorization;
-
-
-
-// TODO: REFACTOR THIS TO INCLDUE EXTENSION METHODS BECAUSE THE FILE IS TO BIG
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,7 +32,7 @@ builder.Services.AddControllers()
         (_, factory) => factory.Create(typeof(SharedResources));
     });
 
-
+builder.Services.AddHealthChecks();
 // =============================================== Add Serilog ===================================================
 builder.Services.AddSerilog((services, config) => config
     .ReadFrom.Configuration(builder.Configuration));
@@ -139,6 +135,22 @@ builder.Services.AddAuthorization(options =>
 
 
 var app = builder.Build();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false,                       // run zero checks → always Healthy if process responds
+    ResponseWriter = HealthCheckResponseWriter.WriteAsync
+}).AllowAnonymous();
+
+// Readiness: SQL Server + Redis + file storage
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = HealthCheckResponseWriter.WriteAsync
+}).AllowAnonymous();
+
+app.UseHealthChecks("/health");
+
 var dashboardOpts = app.Services.GetRequiredService<IOptions<HangfireDashboardOptions>>().Value;
 
 var dashboardOptions = new DashboardOptions

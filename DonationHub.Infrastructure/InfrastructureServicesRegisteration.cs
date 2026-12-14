@@ -135,6 +135,8 @@ namespace DonationHub.Infrastructure
             services.AddHangfire(c => c.UseSqlServerStorage(configuration.GetConnectionString("DefaultConnection")));
             services.AddHangfireServer();
 
+            services.AddHealthChecksServices(configuration);
+
 
             //services.AddScoped<IBackgroundJobService, HangfireJobService>();
             //services.AddTransient<SendWelcomeEmailJob>(); // register your jobs
