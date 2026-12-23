@@ -46,6 +46,11 @@ namespace DonationHub.API.Extensions
                   .BindConfiguration(FileStorageOptions.SectionName)
                   .ValidateDataAnnotations()
                   .ValidateOnStart();
+
+            services.AddOptions<EmailOptions>()
+                  .BindConfiguration(EmailOptions.SectionName)
+                  .ValidateDataAnnotations()
+                  .ValidateOnStart();
             return services;
         }
     }

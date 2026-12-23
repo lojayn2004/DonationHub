@@ -1,19 +1,20 @@
 ﻿using DonationHub.Application.Common.Contracts;
+using DonationHub.Application.Features.Donations.Common;
+using DonationHub.Domain.Models.Campaigns;
+using DonationHub.Domain.Models.Donations;
+using DonationHub.Domain.Models.Shared;
 using DonationHub.Domain.Results;
+using DonationHub.Domain.Results.Errors;
 using DonationHub.Shared.Options;
 using MediatR;
 using Microsoft.Extensions.Options;
-using DonationHub.Domain.Models.Donations;
-using DonationHub.Domain.Models.Campaigns;
-using DonationHub.Domain.Results.Errors;
-using DonationHub.Domain.Models.Shared;
-using DonationHub.Application.Features.Donations.Common;
 
 namespace DonationHub.Application.Features.Donations.Commands.AddDonataion
 {
     public class AddDontaionCommandHandler(
         IUnitOfWork _unitOfWork,
-        IOptions<DonationOptions> _options, 
+        IOptions<DonationOptions> _options,
+        IJobSchedular _jobs,
         TimeProvider _timeProvider): IRequestHandler<AddDonationCommand, Result<DonationListDto>>
     {
         public async Task<Result<DonationListDto>> Handle(AddDonationCommand request,
@@ -49,6 +50,10 @@ namespace DonationHub.Application.Features.Donations.Commands.AddDonataion
                 return Result<DonationListDto>.Failure(saveResult.Error!);
 
             var donation = donationResult.Value!;
+
+
+            _jobs.EnqueueDonationReceipt(donation.Id);
+
             return Result<DonationListDto>.Success(new DonationListDto
             {
                 Id = donation.Id,

@@ -1,16 +1,46 @@
 services:
-  redis: 
-    container_name: dh_distributed_cache
-    restart: always
-    ports: 
-       - "6379:6379"
-  seq:
-    container_name: dh_seq
-    environment:
-      - ACCEPT_EULA=Y
-      -  SEQ_FIRSTRUN_ADMINPASSWORD=pass
+  # donationhub-api:
+  #   environment:
+  #     ASPNETCORE_ENVIRONMENT: Development
+  #     ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=DonationHub_v3;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env};TrustServerCertificate=True;Encrypt=False"
+  #     Redis__Configuration: redis:6379
+  #     JwtOptions__SecretKey: ${JWT_SECRET:?Set JWT_SECRET in .env}
+  #     JwtOptions__Issuer: DonationHub
+  #     JwtOptions__Audience: DonationHubUsers
+  #     CorsOptions__AllowedOrigins__0: http://localhost:3000
+  #     AdminSeedOptions__Email: Admin@gmail.com
+  #     AdminSeedOptions__Password: ${ADMIN_SEED_PASSWORD:?Set ADMIN_SEED_PASSWORD in .env}
+  #     AdminSeedOptions__FullName: DonationHub Admin
+  #     Email__Host: mailpit
+  #     Email__Port: "1025"
+  #     Email__SenderEmail: noreply@donationhub.local
+  #     Email__SenderName: DonationHub
+  #     Email__UseStartTls: "false"
+  #     FileStorage__BasePath: /app/uploads
+  #     HangfireDashboard__Username: ${HANGFIRE_USERNAME:-admin}
+  #     HangfireDashboard__Password: ${HANGFIRE_PASSWORD:?Set HANGFIRE_PASSWORD in .env}
+  #     Serilog__WriteTo__1__Args__serverUrl: http://seq:5341
+  #   ports:
+  #     - "${API_PORT:-8082}:8080"
+
+  # sqlserver:
+  #   environment:
+  #     MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+  #   ports:
+  #     - "1433:1433"
+
+  redis:
     ports:
-      - "8081:80"    # Seq Dashboard Web UI (View logs here)
-      - "5344:5341"  # Seq Log Ingestion Port
-    # volumes:
-    #   - seq_data:/data
+      - "6379:6379"
+
+  seq:
+    environment:
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD:?Set SEQ_ADMIN_PASSWORD in .env}
+    ports:
+      - "8081:80"
+      - "5344:5341"
+
+  mailpit:
+    ports:
+      - "1025:1025"
+      - "8025:8025"

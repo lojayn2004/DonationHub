@@ -138,7 +138,10 @@ namespace DonationHub.Infrastructure
             services.AddHealthChecksServices(configuration);
 
 
-            //services.AddScoped<IBackgroundJobService, HangfireJobService>();
+            services.AddScoped<IEmailService, MailKitEmailService>();
+            services.AddScoped<IBackgroundJobService, HangfireBackgroundService>();
+            services.AddScoped<IJobSchedular, JobSchedular>();
+
             //services.AddTransient<SendWelcomeEmailJob>(); // register your jobs
 
 
@@ -151,6 +154,7 @@ namespace DonationHub.Infrastructure
         {
             using var scope = serviceProvider.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await dbContext.Database.MigrateAsync();
             var seeders = scope.ServiceProvider.GetServices<IDataSeeder>();
             foreach(var seeder in seeders)
             {

@@ -1,0 +1,41 @@
+# Build outputs
+**/bin/
+**/obj/
+**/out/
+**/publish/
+
+# Git & IDE
+.git/
+.gitignore
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Local test results & coverage
+**/TestResults/
+**/CoverageReports/
+**/*.trx
+**/*.coverage
+**/coverage*.xml
+**/coverage*.json
+
+# Local secrets & environment files
+**/appsettings.*.local.json
+**/appsettings.json
+**/.env
+**/.env.*
+**/secrets.json
+**/*.pfx
+
+# Docker & docs (not needed inside the image)
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+README.md
+docs/
+
+# OS junk
+.DS_Store
+Thumbs.db

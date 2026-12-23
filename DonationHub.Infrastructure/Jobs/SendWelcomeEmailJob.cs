@@ -1,6 +1,6 @@
 ﻿
 
-namespace DonationHub.Application.Jobs
+namespace DonationHub.Infrastructure.Jobs
 {
     internal class SendWelcomeEmailJob
     {

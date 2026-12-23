@@ -12,6 +12,7 @@ DonationHub powers campaign discovery, category management, role- and ownership-
 - [Architecture Overview](#architecture-overview)
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
+  - [Run the Full Stack with Docker Compose](#run-the-full-stack-with-docker-compose)
   - [1. Run Redis with Docker](#1-run-redis-with-docker)
   - [2. Configure `appsettings.json` & User Secrets](#2-configure-appsettingsjson--user-secrets)
   - [3. Apply Database Migrations](#3-apply-database-migrations)
@@ -63,7 +64,7 @@ flowchart LR
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - SQL Server (LocalDB or SQL Server instance)
-- Docker Desktop / Docker Engine (for local Redis)
+- Docker Desktop / Docker Engine (for the Compose stack or local Redis)
 - Entity Framework Core CLI tools:
 
 ```powershell
@@ -72,9 +73,38 @@ dotnet --version
 dotnet ef --version
 ```
 
+### Run the Full Stack with Docker Compose
+
+The Compose setup runs the API, SQL Server, Redis, Seq, and Mailpit. The example environment file contains local-only passwords; change them before using this setup outside your development machine.
+
+For an explanation of the Dockerfile, Compose files, environment variables, and first run, see [docker.md](docker.md).
+
+If this is a fresh checkout, complete [Step 2](#2-configure-appsettingsjson--user-secrets) first. The migration command below runs EF Core from your host against the SQL Server container.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Start the dependencies first, then apply the EF Core migrations to the SQL Server container:
+
+```powershell
+docker compose up -d --wait sqlserver redis seq mailpit
+
+$saPassword = (Get-Content .env | Where-Object { $_ -like 'MSSQL_SA_PASSWORD=*' } | Select-Object -First 1).Substring('MSSQL_SA_PASSWORD='.Length)
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=DonationHub_v3;User Id=sa;Password=$saPassword;TrustServerCertificate=True;Encrypt=False"
+dotnet ef database update --project DonationHub.Infrastructure --startup-project DonationHub.API
+Remove-Item Env:\ConnectionStrings__DefaultConnection
+
+docker compose up --build -d donationhub-api
+```
+
+The API is available at [http://localhost:8082](http://localhost:8082); the Scalar docs are at [http://localhost:8082/scalar/v1](http://localhost:8082/scalar/v1). Seq is at [http://localhost:8081](http://localhost:8081), and Mailpit is at [http://localhost:8025](http://localhost:8025). The local Seq and Hangfire dashboard credentials are in `.env`.
+
+To stop the stack without deleting its database and other named volumes, run `docker compose down`.
+
 ### 1. Run Redis with Docker
 
-Start the Redis container defined in [docker-compose.yml](docker-compose.yml) and [docker-compose.override.yml](docker-compose.override.yml) (container name `dh_distributed_cache`, exposed on `localhost:6379`):
+For host-only API development, start the Redis service from [docker-compose.yml](docker-compose.yml) (exposed on `localhost:6379`):
 
 ```powershell
 docker compose up -d redis
@@ -83,7 +113,7 @@ docker compose up -d redis
 Verify Redis is running and responding:
 
 ```powershell
-docker exec -it dh_distributed_cache redis-cli ping
+docker compose exec redis redis-cli ping
 # Expected output: PONG
 ```
 
