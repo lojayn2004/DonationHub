@@ -4,10 +4,10 @@ using DonationHub.Domain.Models.Campaigns;
 using DonationHub.Domain.Models.Donations;
 using DonationHub.Infrastructure.Data;
 using DonationHub.Infrastructure.Email.Templates;
-using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Hangfire;
 
 namespace DonationHub.Infrastructure.Jobs
 {
@@ -25,18 +25,36 @@ namespace DonationHub.Infrastructure.Jobs
             try
             {
                 _logger.LogInformation("Sending reciept");
-                var donation = await _db.Set<Donation>().FindAsync(donationId);
-                var donor = await _userManager.FindByIdAsync(donation.DonorUserId.ToString());
+                var donation = await _db.Set<Donation>().FindAsync(donationId)
+                    ?? throw new InvalidOperationException($"Donation {donationId} was not found.");
+                var donor = await _userManager.FindByIdAsync(donation.DonorUserId.ToString())
+                    ?? throw new InvalidOperationException($"Donor for donation {donationId} was not found.");
+                var donorEmail = donor.Email
+                    ?? throw new InvalidOperationException($"Donor for donation {donationId} has no email address.");
                 var campaign = await _db.Set<Campaign>().Where(c => c.Id == donation.CampaignId).Include(c => c.Category).FirstAsync();
+                var receiptNumber = donation.ReceiptNumber
+                    ?? throw new InvalidOperationException($"Donation {donationId} has no receipt number.");
 
-                byte[] receipt = await GenerateAnsStoreReceipt(donation, campaign, donor);
+                var donationReceiptDto = new DonationReceiptDto()
+                {
+                    CampaignTitle = donor.PreferredLanguage == "en" ? campaign.TitleEn : campaign.TitleAr,
+                    Category = donor.PreferredLanguage == "en" ? campaign.Category.NameEn : campaign.Category.NameAr,
+                    DonorName = donor.FullName,
+                    TransactionDate = donation.CompletedAt ?? DateTime.UtcNow,
+                    Amount = donation.Amount.Amount,
+                    Currency = donation.Amount.Currency,
+                    ReceiptNumber = receiptNumber,
+                    PrefferredLanguage = donor.PreferredLanguage
+                };
 
-                IEnumerable<EmailAttachment> attatchments = [ new EmailAttachment(donation.ReceiptNumber, receipt) ];
+                byte[] receipt = await GenerateAnsStoreReceipt(donationReceiptDto, receiptNumber);
 
-                await _emailService.SendAsync(donor.Email,
+                IEnumerable<EmailAttachment> attatchments = [ new EmailAttachment(receiptNumber, receipt) ];
+
+                await _emailService.SendAsync(donorEmail,
                     donor.FullName,
                     donor.PreferredLanguage == "en" ? $"Donation Succeeded": "إيصال تبرع",
-                    DonationSucceededTemplate.Template, 
+                    DonationSucceededTemplate.GetHtml(donationReceiptDto),
                     attatchments, 
                     ct);
 
@@ -61,26 +79,13 @@ namespace DonationHub.Infrastructure.Jobs
 
 
 
-        private async Task<byte[]> GenerateAnsStoreReceipt(Donation donation, Campaign campaign, ApplicationUser? user)
+        private async Task<byte[]> GenerateAnsStoreReceipt(DonationReceiptDto donationReceiptDto, string receiptNumber)
         {
             try
             {
-                _logger.LogInformation($"Receipt Number: {donation.ReceiptNumber}");
-                var donationReceiptDto = new DonationReceiptDto()
-                {
-                    CampaignTitle = user?.PreferredLanguage == "en" ? campaign.TitleEn : campaign.TitleAr,
-                    Category = user?.PreferredLanguage == "en" ? campaign.Category.NameEn : campaign.Category.NameEn,
-                    DonorName = user == null ? null : user.FullName,
-                    TransactionDate = donation.CompletedAt ?? DateTime.UtcNow,
-                    Amount = donation.Amount.Amount,
-                    Currency = donation.Amount.Currency,
-                    ReceiptNumber = donation.ReceiptNumber,
-                    PrefferredLanguage = user == null ? "en" : user.PreferredLanguage
-                };
-
-
+                _logger.LogInformation("Receipt Number: {ReceiptNumber}", receiptNumber);
                 byte[] receipt = _pdfGen.GenerateDonationReceipt(donationReceiptDto);
-                await _fileStorage.StoreFileAsync(donation.ReceiptNumber, receipt);
+                await _fileStorage.StoreFileAsync(receiptNumber, receipt);
                 return receipt;
             }
             catch(Exception ex)

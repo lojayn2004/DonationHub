@@ -44,9 +44,7 @@ namespace DonationHub.Infrastructure.Implementations
                     page.Margin(40);
                     page.PageColor(Colors.White);
 
-                    //                page.DefaultTextStyle(style => style
-                    //.FontFamily("Cairo")
-                    //.FontSize(12));
+                   
                     page.DefaultTextStyle(style => style
                         .FontFamily("Lato", "Arial")
                         .FontSize(12));
