@@ -6,9 +6,12 @@ using DonationHub.Infrastructure.Data.Interceptors;
 using DonationHub.Infrastructure.Data.Seeding.Categories;
 using DonationHub.Infrastructure.Data.Seeding.Roles;
 using DonationHub.Infrastructure.Data.Seeding.Users;
+using DonationHub.Infrastructure.Helpers;
 using DonationHub.Infrastructure.Implementations;
-using DonationHub.Shared.Options;
+using DonationHub.Infrastructure.Implementations.Storage;
 using DonationHub.Shared.Localization;
+using DonationHub.Shared.Options;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -19,8 +22,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
-using DonationHub.Infrastructure.Helpers;
-using Hangfire;
 
 
 namespace DonationHub.Infrastructure
@@ -141,9 +142,10 @@ namespace DonationHub.Infrastructure
             services.AddScoped<IEmailService, MailKitEmailService>();
             services.AddScoped<IBackgroundJobService, HangfireBackgroundService>();
             services.AddScoped<IJobSchedular, JobSchedular>();
+            services.AddScoped<IReceiptPdfGenerator, ReceiptPdfGenerator>();
+            services.AddScoped<IFileStoarge, FileStorage>();
 
-            //services.AddTransient<SendWelcomeEmailJob>(); // register your jobs
-
+           
 
             return services;
         }

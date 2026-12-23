@@ -13,6 +13,7 @@ namespace DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucc
     public class MarkDonationAsSucceededCommandHandler(IUnitOfWork _unitOfWork,
         TimeProvider _timeProvider,
         ISequenceGenerator _seqGenerator,
+         IJobSchedular _jobs,
         ICacheService? _cache = null) : IRequestHandler<MarkDonationAsSucceededCommand, Result>
     {
         public async Task<Result> Handle(MarkDonationAsSucceededCommand request, CancellationToken cancellationToken)
@@ -59,6 +60,10 @@ namespace DonationHub.Application.Features.Donations.Commands.MarkDonationAsSucc
             }
             if (_cache != null)
                 await _cache.InvalidateAsync(CacheScopes.Campaigns, cancellationToken);
+
+
+            _jobs.EnqueueDonationReceipt(donation.Id);
+
 
 
 

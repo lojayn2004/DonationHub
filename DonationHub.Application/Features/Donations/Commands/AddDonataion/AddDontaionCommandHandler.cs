@@ -14,7 +14,6 @@ namespace DonationHub.Application.Features.Donations.Commands.AddDonataion
     public class AddDontaionCommandHandler(
         IUnitOfWork _unitOfWork,
         IOptions<DonationOptions> _options,
-        IJobSchedular _jobs,
         TimeProvider _timeProvider): IRequestHandler<AddDonationCommand, Result<DonationListDto>>
     {
         public async Task<Result<DonationListDto>> Handle(AddDonationCommand request,
@@ -51,8 +50,6 @@ namespace DonationHub.Application.Features.Donations.Commands.AddDonataion
 
             var donation = donationResult.Value!;
 
-
-            _jobs.EnqueueDonationReceipt(donation.Id);
 
             return Result<DonationListDto>.Success(new DonationListDto
             {

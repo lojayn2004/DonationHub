@@ -10,7 +10,7 @@ namespace DonationHub.Infrastructure.Implementations
 {
     internal class MailKitEmailService(IOptions<EmailOptions> options) : IEmailService
     {
-    private readonly EmailOptions _o = options.Value;
+        private readonly EmailOptions _o = options.Value;
 
         public async Task SendAsync(string toEmail, string toName, 
             string subject, string htmlBody, 
